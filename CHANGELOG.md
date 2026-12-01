@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiStub:** **`KawarimiStubMiddleware.on(_:_:)`** returns a new middleware with an HTTP-level operation handler for `operationID` (last registration wins; assign or chain). Resolution is scenario → enabled override → `on` handler → lowest documented 2xx → **`KawarimiStubError.noStub`**. Handlers do not get automatic **`X-Next-Kawarimi-Id`**, **`delayMs`**, or **`failureMode`**.
+
 ## [4.3.1] - 2026-11-24
 
 ### Changed

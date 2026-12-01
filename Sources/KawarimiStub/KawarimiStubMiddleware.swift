@@ -4,18 +4,22 @@ import KawarimiCore
 import OpenAPIRuntime
 
 public enum KawarimiStubError: Error, Sendable, Equatable {
-    /// No scenario, enabled override, or documented 2xx response exists for this operation.
+    /// No scenario, enabled override, registered `on` handler, or documented 2xx response exists for this operation.
     case noStub(operationID: String)
 }
 
 /// In-process stub for generated OpenAPI clients (`ClientMiddleware`); never calls `next`.
 ///
-/// Resolution order: scenario headers, enabled override, then the operation's lowest documented 2xx response.
+/// Resolution order: scenario headers, enabled override, registered ``on(_:_:)`` handler,
+/// then the operation's lowest documented 2xx response.
 /// To reach the network, build the `Client` without this middleware.
 public struct KawarimiStubMiddleware: ClientMiddleware {
+    public typealias OperationHandler = @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
+
     public let store: KawarimiConfigStore
     public let responseMap: KawarimiMockResponseResolver.NestedResponseMap
     private let defaultResponsesByOperationID: [String: KawarimiDynamicMockResponse]
+    private let handlersByOperationID: [String: OperationHandler]
 
     public init(
         store: KawarimiConfigStore,
@@ -31,6 +35,32 @@ public struct KawarimiStubMiddleware: ClientMiddleware {
             }
         }
         self.defaultResponsesByOperationID = defaults
+        self.handlersByOperationID = [:]
+    }
+
+    private init(
+        store: KawarimiConfigStore,
+        responseMap: KawarimiMockResponseResolver.NestedResponseMap,
+        defaultResponsesByOperationID: [String: KawarimiDynamicMockResponse],
+        handlersByOperationID: [String: OperationHandler]
+    ) {
+        self.store = store
+        self.responseMap = responseMap
+        self.defaultResponsesByOperationID = defaultResponsesByOperationID
+        self.handlersByOperationID = handlersByOperationID
+    }
+
+    /// Returns a new middleware with `handler` registered for `operationID` (last registration wins).
+    /// The receiver is unchanged; assign or chain the result.
+    public func on(_ operationID: String, _ handler: @escaping OperationHandler) -> KawarimiStubMiddleware {
+        var handlers = handlersByOperationID
+        handlers[operationID] = handler
+        return KawarimiStubMiddleware(
+            store: store,
+            responseMap: responseMap,
+            defaultResponsesByOperationID: defaultResponsesByOperationID,
+            handlersByOperationID: handlers
+        )
     }
 
     public func intercept(
@@ -40,7 +70,6 @@ public struct KawarimiStubMiddleware: ClientMiddleware {
         operationID: String,
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
-        _ = body
         // Client request paths are relative to the server URL, while persisted overrides,
         // scenarios, and `responseMap` keys carry the full path the server would see.
         let requestPath = Self.serverRequestPath(baseURL: baseURL, requestPath: request.path)
@@ -86,6 +115,10 @@ public struct KawarimiStubMiddleware: ClientMiddleware {
             )
             try await applyMockTiming(failureMode: override.failureMode, delayMs: override.delayMs)
             return makeResponse(resolved)
+        }
+
+        if let handler = handlersByOperationID[operationID] {
+            return try await handler(request, body, baseURL)
         }
 
         guard let fallback = defaultResponsesByOperationID[operationID] else {

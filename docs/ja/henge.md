@@ -300,7 +300,7 @@ API 対応:
 
 #### クライアント Stub（`KawarimiStubMiddleware`）
 
-**KawarimiStub** の OpenAPI **`ClientMiddleware`**（swift-openapi-runtime 依存。**KawarimiClient** には依存しない）。`kawarimi.json` / `kawarimi-scenarios.json` から全リクエストをインプロセスで返し、**`next` を呼ばない**。OkHttp で `chain.proceed()` を呼ばない Stub インターセプタに相当する。
+**KawarimiStub** の OpenAPI **`ClientMiddleware`**（swift-openapi-runtime 依存。**KawarimiClient** には依存しない）。`kawarimi.json` / `kawarimi-scenarios.json`（または登録した **`on`** ハンドラ）から全リクエストをインプロセスで返し、**`next` を呼ばない**。OkHttp で `chain.proceed()` を呼ばない Stub インターセプタに相当する。
 
 ```swift
 let client = Client(
@@ -312,16 +312,21 @@ let client = Client(
             store: store,
             responseMap: KawarimiSpec.responseMap,
             endpoints: KawarimiSpec.endpoints
-        ),
+        ).on("getGreeting") { request, body, baseURL in
+            var response = HTTPResponse(status: .ok)
+            response.headerFields[.contentType] = "application/json"
+            return (response, HTTPBody("{\"message\":\"hi\"}"))
+        },
     ]
 )
 ```
 
 - **順序** — `middlewares` の先頭が最も外側。**`KawarimiClientOrchestrationMiddleware`** を Stub より前に置くと、Stub がシナリオヘッダーを読み、オーケストレーションが Stub の **`X-Next-Kawarimi-Id`** を読む。シナリオ不要なら Stub だけを渡す。
 - **path** — クライアントのリクエスト path は `serverURL` 相対。Stub は `baseURL.path` とリクエスト path を結合してから照合するので、保存済みの `/api/...` はサーバと同じように当たる。
-- **解決順** — (1) **`KawarimiScenarioResolver`** によるシナリオ（不一致はフォールバック）、(2) 有効 override の先頭（マッチングと **`X-Kawarimi-Example-Id`** は **`KawarimiServerMiddleware`** と同じ）、(3) **`KawarimiSpec.endpoints`** から `operationID` で引いた、その operation の最小の **2xx** 応答（無名 / `__default` の例を優先）。
-- **未マッチ** — **`KawarimiStubError.noStub(operationID:)`** を throw。ネットワークには落ちない。
-- **`delayMs` / `failureMode`** — サーバ middleware と同じ（`connectionClose` は **`KawarimiMockFailureError`** を throw）。
+- **解決順** — (1) **`KawarimiScenarioResolver`** によるシナリオ（不一致はフォールバック）、(2) 有効 override の先頭（マッチングと **`X-Kawarimi-Example-Id`** は **`KawarimiServerMiddleware`** と同じ）、(3) その `operationID` に登録した **`on(_:_:)`** ハンドラ（後勝ち。HTTP レベルで、**`KawarimiHandler`** の型付き `on…` とは別）、(4) **`KawarimiSpec.endpoints`** から `operationID` で引いた、その operation の最小の **2xx** 応答（無名 / `__default` の例を優先）。
+- **未マッチ** — シナリオ・有効 override・`on` ハンドラ・文書化された 2xx のいずれも無いとき **`KawarimiStubError.noStub(operationID:)`** を throw。ネットワークには落ちない。
+- **`on(_:_:)`** — **新しい** middleware を返す。レシーバは変わらない。`init` にチェーンするか、戻り値を代入する（捨てると登録されない）。ハンドラには **`X-Next-Kawarimi-Id`** / **`delayMs`** / **`failureMode`** は自動適用されない。オーケストレーションを続けるなら next-id ヘッダを自分で付け、遅延や失敗はハンドラ内の `Task.sleep` / throw で制御する。
+- **`delayMs` / `failureMode`** — シナリオ / override 経路ではサーバ middleware と同じ（`connectionClose` は **`KawarimiMockFailureError`** を throw）。
 - **実通信** — この middleware を外して `Client` を作る。実行時のモード切替は持たない。
 - **シミュレータ / 実機** — サンドボックス外の `kawarimi.json` は読めない。JSON をアプリバンドルに入れ、`Bundle.url(forResource:…)` の `URL` を [`init(configURL:…)`](#kawarimijson--kawarimi_config) に渡す。
 - **Henge で実行時に編集（未保存）** — 同じアプリプロセスで、1 つの `KawarimiConfigStore` を Stub と **`KawarimiConfigView(store:spec:)`** の両方に渡す。Henge で保存した内容は次の Stub リクエストから効く。`persistence: .memoryOnly` では JSON を起動時に読み、編集は書き込まない。`reset()` はそのファイルを読み直す。アプリを終了すると編集は消える。別プロセス（Mac 上など）の Henge はこのメモリを共有できないので、HTTP の admin API を使う。
