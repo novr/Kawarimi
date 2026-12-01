@@ -301,7 +301,7 @@ OpenAPI **`ClientMiddleware`** in **KawarimiClient** (depends on swift-openapi-r
 
 #### Client stub (`KawarimiStubMiddleware`)
 
-OpenAPI **`ClientMiddleware`** in **KawarimiStub** (depends on swift-openapi-runtime, not on **KawarimiClient**). It answers every request in-process from `kawarimi.json` / `kawarimi-scenarios.json` and **never calls `next`** — like an OkHttp stub interceptor that does not call `chain.proceed()`.
+OpenAPI **`ClientMiddleware`** in **KawarimiStub** (depends on swift-openapi-runtime, not on **KawarimiClient**). It answers every request in-process from `kawarimi.json` / `kawarimi-scenarios.json` (or a registered **`on`** handler) and **never calls `next`** — like an OkHttp stub interceptor that does not call `chain.proceed()`.
 
 ```swift
 let client = Client(
@@ -313,16 +313,21 @@ let client = Client(
             store: store,
             responseMap: KawarimiSpec.responseMap,
             endpoints: KawarimiSpec.endpoints
-        ),
+        ).on("getGreeting") { request, body, baseURL in
+            var response = HTTPResponse(status: .ok)
+            response.headerFields[.contentType] = "application/json"
+            return (response, HTTPBody("{\"message\":\"hi\"}"))
+        },
     ]
 )
 ```
 
 - **Order** — The first entry in `middlewares` is outermost. Put **`KawarimiClientOrchestrationMiddleware`** before the stub so the stub sees scenario headers and the orchestration reads the stub's **`X-Next-Kawarimi-Id`**. Without scenarios, pass the stub alone.
 - **Path** — Client request paths are relative to `serverURL`; the stub joins `baseURL.path` + request path before matching, so persisted `/api/...` paths match as on the server.
-- **Resolution** — (1) scenario headers via **`KawarimiScenarioResolver`** (falls back on mismatch), (2) first enabled override (same matching and **`X-Kawarimi-Example-Id`** rules as **`KawarimiServerMiddleware`**), (3) the operation's lowest documented **2xx** response in **`KawarimiSpec.endpoints`**, chosen by `operationID` (unnamed / `__default` example first).
-- **No match** — throws **`KawarimiStubError.noStub(operationID:)`**; it does not fall through to the network.
-- **`delayMs` / `failureMode`** — same as the server middleware (`connectionClose` throws **`KawarimiMockFailureError`**).
+- **Resolution** — (1) scenario headers via **`KawarimiScenarioResolver`** (falls back on mismatch), (2) first enabled override (same matching and **`X-Kawarimi-Example-Id`** rules as **`KawarimiServerMiddleware`**), (3) registered **`on(_:_:)`** handler for that `operationID` (last registration wins; HTTP-level, not typed like **`KawarimiHandler`**'s `on…` closures), (4) the operation's lowest documented **2xx** response in **`KawarimiSpec.endpoints`**, chosen by `operationID` (unnamed / `__default` example first).
+- **No match** — when no scenario, enabled override, `on` handler, or documented 2xx exists, throws **`KawarimiStubError.noStub(operationID:)`**; it does not fall through to the network.
+- **`on(_:_:)`** — returns a **new** middleware; the receiver is unchanged. Chain on `init` or assign the result (discarding it does nothing). Handlers do not receive automatic **`X-Next-Kawarimi-Id`**, **`delayMs`**, or **`failureMode`**. Add the next-id header yourself if orchestration must continue; use `Task.sleep` / throw inside the handler for timing and failures.
+- **`delayMs` / `failureMode`** — same as the server middleware for scenario / override paths (`connectionClose` throws **`KawarimiMockFailureError`**).
 - **Real network** — build the `Client` without this middleware. There is no runtime mode switch.
 - **Simulator / device** — a `kawarimi.json` outside the app sandbox is not readable. Put the JSON in the app bundle and pass the `URL` from `Bundle.url(forResource:…)` to [`init(configURL:…)`](#kawarimijson--kawarimi_config).
 - **Edit at runtime with Henge (unsaved)** — in the same app process, pass one `KawarimiConfigStore` to both the stub and **`KawarimiConfigView(store:spec:)`**. Saves in Henge apply to the next stubbed request. With `persistence: .memoryOnly` the JSON is read at startup and edits are never written; `reset()` reads that file again. Edits are lost when the app exits. A Henge running in another process (for example on the Mac) cannot share this memory; use the HTTP admin API there.

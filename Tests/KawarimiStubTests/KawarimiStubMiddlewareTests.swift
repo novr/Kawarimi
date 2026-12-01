@@ -360,4 +360,303 @@ struct KawarimiStubMiddlewareTests {
         #expect(KawarimiStubMiddleware.serverRequestPath(baseURL: URL(string: "https://h")!, requestPath: "/greet?q=1") == "/greet")
         #expect(KawarimiStubMiddleware.serverRequestPath(baseURL: URL(string: "https://h/api")!, requestPath: nil) == "/api")
     }
+
+    @Test func registeredHandlerBeatsSpecDefaultWithoutCallingNext() async throws {
+        let (store, dir) = try await makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let endpoints: [any SpecEndpointProviding] = [
+            FakeEndpoint(
+                path: "/api/greet",
+                method: .get,
+                operationId: "getGreeting",
+                responses: [FakeResponse(statusCode: 200, body: "{\"source\":\"spec\"}")]
+            ),
+        ]
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: endpoints)
+            .on("getGreeting") { _, _, _ in
+                var response = HTTPResponse(status: .init(code: 418))
+                response.headerFields[.contentType] = "application/json"
+                return (response, HTTPBody("{\"source\":\"handler\"}"))
+            }
+
+        let (response, body) = try await middleware.intercept(
+            HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 418)
+        #expect(try await collect(body) == "{\"source\":\"handler\"}")
+    }
+
+    @Test func enabledOverrideBeatsRegisteredHandler() async throws {
+        let (store, dir) = try await makeStore(overrides: [
+            MockOverride(
+                path: "/api/greet",
+                method: .get,
+                statusCode: 201,
+                body: "{\"source\":\"override\"}",
+                contentType: "application/json"
+            ),
+        ])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("getGreeting") { _, _, _ in
+                (HTTPResponse(status: .init(code: 418)), HTTPBody("{\"source\":\"handler\"}"))
+            }
+
+        let (response, body) = try await middleware.intercept(
+            HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 201)
+        #expect(try await collect(body) == "{\"source\":\"override\"}")
+    }
+
+    @Test func disabledOverrideAllowsRegisteredHandler() async throws {
+        let (store, dir) = try await makeStore(overrides: [
+            MockOverride(
+                path: "/api/greet",
+                method: .get,
+                statusCode: 201,
+                isEnabled: false,
+                body: "{\"source\":\"override\"}",
+                contentType: "application/json"
+            ),
+        ])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("getGreeting") { _, _, _ in
+                (HTTPResponse(status: .init(code: 418)), HTTPBody("{\"source\":\"handler\"}"))
+            }
+
+        let (response, body) = try await middleware.intercept(
+            HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 418)
+        #expect(try await collect(body) == "{\"source\":\"handler\"}")
+    }
+
+    @Test func unmatchedScenarioFallsThroughToRegisteredHandler() async throws {
+        let (store, dir) = try await makeStore(
+            scenarios: [
+                KawarimiScenario(
+                    scenarioId: "other",
+                    initial: "start",
+                    cases: [
+                        .init(
+                            kawarimiId: "start",
+                            next: nil,
+                            rowId: MockOverrideRowID.generate(),
+                            endpoint: .init(method: "GET", path: "/api/greet")
+                        ),
+                    ]
+                ),
+            ]
+        )
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("getGreeting") { _, _, _ in
+                (HTTPResponse(status: .init(code: 418)), HTTPBody("{\"source\":\"handler\"}"))
+            }
+        var request = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet")
+        request.headerFields[HTTPField.Name(KawarimiScenarioHeaders.scenarioId)!] = "missing"
+
+        let (response, body) = try await middleware.intercept(
+            request,
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 418)
+        #expect(try await collect(body) == "{\"source\":\"handler\"}")
+    }
+
+    @Test func matchedScenarioBeatsRegisteredHandler() async throws {
+        let rowId = MockOverrideRowID.generate()
+        let (store, dir) = try await makeStore(
+            overrides: [
+                MockOverride(
+                    rowId: rowId,
+                    path: "/api/greet",
+                    method: .get,
+                    statusCode: 200,
+                    isEnabled: false,
+                    body: "{\"source\":\"scenario\"}",
+                    contentType: "application/json"
+                ),
+            ],
+            scenarios: [
+                KawarimiScenario(
+                    scenarioId: "greet",
+                    initial: "start",
+                    cases: [
+                        .init(
+                            kawarimiId: "start",
+                            next: nil,
+                            rowId: rowId,
+                            endpoint: .init(method: "GET", path: "/api/greet")
+                        ),
+                    ]
+                ),
+            ]
+        )
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("getGreeting") { _, _, _ in
+                (HTTPResponse(status: .init(code: 418)), HTTPBody("{\"source\":\"handler\"}"))
+            }
+        var request = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet")
+        request.headerFields[HTTPField.Name(KawarimiScenarioHeaders.scenarioId)!] = "greet"
+
+        let (response, body) = try await middleware.intercept(
+            request,
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 200)
+        #expect(try await collect(body) == "{\"source\":\"scenario\"}")
+    }
+
+    @Test func handlerForOtherOperationIDDoesNotApply() async throws {
+        let (store, dir) = try await makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("otherOp") { _, _, _ in
+                (HTTPResponse(status: .init(code: 418)), HTTPBody("{\"source\":\"handler\"}"))
+            }
+
+        await #expect(throws: KawarimiStubError.noStub(operationID: "getGreeting")) {
+            _ = try await middleware.intercept(
+                HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+                body: nil,
+                baseURL: baseURL,
+                operationID: "getGreeting",
+                next: failingNext(flag)
+            )
+        }
+        #expect(!flag.value)
+    }
+
+    @Test func onReturnsCopyAndLaterRegistrationWins() async throws {
+        let (store, dir) = try await makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let original = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+        let first = original.on("getGreeting") { _, _, _ in
+            (HTTPResponse(status: .init(code: 200)), HTTPBody("{\"n\":1}"))
+        }
+        let second = first.on("getGreeting") { _, _, _ in
+            (HTTPResponse(status: .init(code: 200)), HTTPBody("{\"n\":2}"))
+        }
+        let flag = NextFlag()
+
+        await #expect(throws: KawarimiStubError.noStub(operationID: "getGreeting")) {
+            _ = try await original.intercept(
+                HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+                body: nil,
+                baseURL: baseURL,
+                operationID: "getGreeting",
+                next: failingNext(flag)
+            )
+        }
+
+        let (firstResponse, firstBody) = try await first.intercept(
+            HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+        let (secondResponse, secondBody) = try await second.intercept(
+            HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+            body: nil,
+            baseURL: baseURL,
+            operationID: "getGreeting",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(firstResponse.status.code == 200)
+        #expect(try await collect(firstBody) == "{\"n\":1}")
+        #expect(secondResponse.status.code == 200)
+        #expect(try await collect(secondBody) == "{\"n\":2}")
+    }
+
+    @Test func registeredHandlerReceivesRequestBodyAndBaseURL() async throws {
+        let (store, dir) = try await makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("echo") { request, body, url in
+                let path = request.path ?? ""
+                let collected = try await collect(body) ?? ""
+                var response = HTTPResponse(status: .ok)
+                response.headerFields[.contentType] = "application/json"
+                return (
+                    response,
+                    HTTPBody("{\"path\":\"\(path)\",\"body\":\"\(collected)\",\"base\":\"\(url.absoluteString)\"}")
+                )
+            }
+
+        let (response, body) = try await middleware.intercept(
+            HTTPRequest(method: .post, scheme: nil, authority: nil, path: "/echo?x=1"),
+            body: HTTPBody("payload"),
+            baseURL: baseURL,
+            operationID: "echo",
+            next: failingNext(flag)
+        )
+
+        #expect(!flag.value)
+        #expect(response.status.code == 200)
+        #expect(try await collect(body) == "{\"path\":\"/echo?x=1\",\"body\":\"payload\",\"base\":\"https://example.com/api\"}")
+    }
+
+    @Test func registeredHandlerErrorPropagatesWithoutCallingNext() async throws {
+        enum HandlerError: Error, Equatable { case boom }
+        let (store, dir) = try await makeStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let flag = NextFlag()
+        let middleware = KawarimiStubMiddleware(store: store, responseMap: [:], endpoints: [])
+            .on("getGreeting") { _, _, _ in
+                throw HandlerError.boom
+            }
+
+        await #expect(throws: HandlerError.boom) {
+            _ = try await middleware.intercept(
+                HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/greet"),
+                body: nil,
+                baseURL: baseURL,
+                operationID: "getGreeting",
+                next: failingNext(flag)
+            )
+        }
+        #expect(!flag.value)
+    }
 }
