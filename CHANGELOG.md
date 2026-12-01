@@ -8,9 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-01
+
 ### Added
 
 - **KawarimiStub:** **`KawarimiStubMiddleware.on(_:_:)`** returns a new middleware with an HTTP-level operation handler for `operationID` (last registration wins; assign or chain). Resolution is scenario → enabled override → `on` handler → lowest documented 2xx → **`KawarimiStubError.noStub`**. Handlers do not get automatic **`X-Next-Kawarimi-Id`**, **`delayMs`**, or **`failureMode`**.
+
+### Changed
+
+- **CI:** bump GitHub Actions — `softprops/action-gh-release` v3.0.3 → v3.0.4 ([#260](https://github.com/novr/Kawarimi/pull/260)).
+- **Dependencies:** [swift-openapi-runtime](https://github.com/apple/swift-openapi-runtime) 1.12.1 → 1.13.4 ([#261](https://github.com/novr/Kawarimi/pull/261)). Package.resolved pin only; Package.swift lower bound unchanged.
 
 ## [4.3.1] - 2026-11-24
 
@@ -604,6 +611,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[4.4.0]: https://github.com/novr/Kawarimi/releases/tag/v4.4.0
 [4.3.1]: https://github.com/novr/Kawarimi/releases/tag/v4.3.1
 [4.3.0]: https://github.com/novr/Kawarimi/releases/tag/v4.3.0
 [4.2.1]: https://github.com/novr/Kawarimi/releases/tag/v4.2.1
