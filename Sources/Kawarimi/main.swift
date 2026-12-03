@@ -77,13 +77,13 @@ private enum KawarimiGenerator {
         let outputDir = URL(fileURLWithPath: outputDirPath)
         let warningCollector = KawarimiGenerationWarningCollector()
         defer { warningCollector.emit() }
-        try KawarimiGenerationDiagnostics.$warningCollector.withValue(warningCollector) {
 
         if generatorConfig.generateKawarimi {
             let kawarimiWritten = try GeneratedFileWriter.writeIfChanged(
                 KawarimiJutsu.generateSwiftSource(
                     document: document,
-                    accessModifier: generatorConfig.accessModifier
+                    accessModifier: generatorConfig.accessModifier,
+                    warningCollector: warningCollector
                 ),
                 to: outputDir.appendingPathComponent("Kawarimi.swift")
             )
@@ -99,7 +99,8 @@ private enum KawarimiGenerator {
                 document: document,
                 namingStrategy: generatorConfig.namingStrategy,
                 accessModifier: generatorConfig.accessModifier,
-                handlerStubPolicy: stubPolicy
+                handlerStubPolicy: stubPolicy,
+                warningCollector: warningCollector
             )
             for line in handlerWarnings {
                 StandardError.write(line)
@@ -119,7 +120,8 @@ private enum KawarimiGenerator {
             let specWritten = try GeneratedFileWriter.writeIfChanged(
                 KawarimiJutsu.generateKawarimiSpecSource(
                     document: document,
-                    accessModifier: generatorConfig.accessModifier
+                    accessModifier: generatorConfig.accessModifier,
+                    warningCollector: warningCollector
                 ),
                 to: outputDir.appendingPathComponent("KawarimiSpec.swift")
             )
@@ -127,8 +129,6 @@ private enum KawarimiGenerator {
             KawarimiPerfLog.emit(phase: "generate_spec", duration: specElapsed, skipped: !specWritten)
         } else {
             KawarimiPerfLog.emit(phase: "generate_spec", duration: .zero, skipped: true)
-        }
-
         }
 
         let totalElapsed = runStarted.duration(to: clock.now)
