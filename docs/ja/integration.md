@@ -155,7 +155,7 @@ targets: [
 
 ## 3. ジェネレータ設定（必須）
 
-OpenAPI と同じディレクトリに **`openapi-generator-config.yaml`** または **`.yml` を 1 つ**（[設定](https://github.com/apple/swift-openapi-generator#configuration)）。Kawarimi は **`namingStrategy`** と **`accessModifier`** を読む。
+OpenAPI と同じディレクトリに **`openapi-generator-config.yaml`** または **`.yml` を 1 つ**（[設定](https://github.com/apple/swift-openapi-generator#configuration)）。Kawarimi は **`namingStrategy`** と **`accessModifier`** を読み、`Kawarimi` / `KawarimiHandler` / `KawarimiSpec` の宣言と import は `accessModifier` に従う。
 
 任意の **`kawarimi-generator-config.yaml`**（高々 1 本）: **`handlerStubPolicy`**、`generateKawarimi` / `generateHandler` / `generateSpec`（省略時 `true`、いずれか 1 つは必須）。プラグインは **`sourceFiles`**、CLI は仕様パスのディレクトリ。
 

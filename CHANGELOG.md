@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- **Generated access:** Kawarimi generation now follows the configured `accessModifier` for `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec` instead of always emitting `public`. Consumers using `package` or `internal` must ensure that importing targets have the required access relationship.
+
 ## [4.4.0] - 2026-12-01
 
 ### Added

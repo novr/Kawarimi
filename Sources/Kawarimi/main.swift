@@ -78,7 +78,10 @@ private enum KawarimiGenerator {
 
         if generatorConfig.generateKawarimi {
             let kawarimiWritten = try GeneratedFileWriter.writeIfChanged(
-                KawarimiJutsu.generateSwiftSource(document: document),
+                KawarimiJutsu.generateSwiftSource(
+                    document: document,
+                    accessModifier: generatorConfig.accessModifier
+                ),
                 to: outputDir.appendingPathComponent("Kawarimi.swift")
             )
             let kawarimiElapsed = lapStart.duration(to: clock.now)
@@ -111,7 +114,10 @@ private enum KawarimiGenerator {
 
         if generatorConfig.generateSpec {
             let specWritten = try GeneratedFileWriter.writeIfChanged(
-                KawarimiJutsu.generateKawarimiSpecSource(document: document),
+                KawarimiJutsu.generateKawarimiSpecSource(
+                    document: document,
+                    accessModifier: generatorConfig.accessModifier
+                ),
                 to: outputDir.appendingPathComponent("KawarimiSpec.swift")
             )
             let specElapsed = lapStart.duration(to: clock.now)

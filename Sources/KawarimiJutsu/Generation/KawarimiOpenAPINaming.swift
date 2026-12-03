@@ -30,6 +30,14 @@ public enum KawarimiAccessModifier: String, Sendable, CaseIterable, Codable, Equ
         case .internal: return "internal"
         }
     }
+
+    /// swift-openapi-generator は `public`/`package` のときだけ明示的な import 修飾子を出力する。同一モジュール内で混在すると暗黙アクセスレベルが曖昧になる。
+    var importPrefix: String {
+        switch self {
+        case .public, .package: return "\(swiftKeyword) "
+        case .internal: return ""
+        }
+    }
 }
 
 public enum KawarimiHandlerStubPolicy: String, Sendable, CaseIterable, Codable, Equatable {
