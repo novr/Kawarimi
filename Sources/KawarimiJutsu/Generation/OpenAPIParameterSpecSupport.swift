@@ -42,6 +42,8 @@ enum OpenAPIParameterSpecSupport {
             location = .header
         case .cookie:
             return nil
+        case .querystring:
+            return nil
         }
 
         let schemaType: String?

@@ -1,0 +1,38 @@
+openapi: 3.2.0
+info:
+  title: Media type reference fixture
+  version: 1.0.0
+paths:
+  /item:
+    get:
+      operationId: getItem
+      responses:
+        "200":
+          description: A referenced media type response
+          content:
+            application/json:
+              $ref: "#/components/mediaTypes/Item"
+    post:
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            $ref: "#/components/mediaTypes/ItemRequest"
+      responses:
+        "204":
+          description: Item created
+components:
+  mediaTypes:
+    Item:
+      schema:
+        type: object
+        properties:
+          id:
+            type: string
+    ItemRequest:
+      schema:
+        type: object
+        properties:
+          name:
+            type: string

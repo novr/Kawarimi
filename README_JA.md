@@ -6,7 +6,7 @@ OpenAPI から **Kawarimi**（`ClientTransport` モック）・**KawarimiHandler
 
 Types / Client / Server は [swift-openapi-generator](https://github.com/apple/swift-openapi-generator) の公式プラグインで生成する。
 
-同じターゲットで **OpenAPIGenerator** と **KawarimiPlugin** を併用する。対応: `swift-openapi-generator 1.0.0+`。
+同じターゲットで **OpenAPIGenerator** と **KawarimiPlugin** を併用する。対応: `swift-openapi-generator 1.14.4+`、OpenAPIKit `6.1.0+`。
 
 API ターゲットには **`openapi.yaml` / `openapi.yml` / `openapi.json` のいずれか 1 本**と、**`openapi-generator-config.yaml` / `openapi-generator-config.yml` のいずれか 1 本**を置く（OpenAPIGenerator と同じ。それぞれ複数不可）。
 
