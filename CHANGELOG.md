@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **OpenAPI media types:** Resolve `$ref` media types from `components.mediaTypes` when generating transport, handler, and spec mocks; unresolved references now emit a warning.
+- **OpenAPI media types:** Resolve `$ref` media types from `components.mediaTypes` when generating transport, handler, and spec mocks. An unresolved reference emits one warning naming the operation and media type location.
 
 ## [4.4.0] - 2026-12-01
 

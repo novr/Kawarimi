@@ -75,6 +75,9 @@ private enum KawarimiGenerator {
         lapStart = clock.now
 
         let outputDir = URL(fileURLWithPath: outputDirPath)
+        let warningCollector = KawarimiGenerationWarningCollector()
+        defer { warningCollector.emit() }
+        try KawarimiGenerationDiagnostics.$warningCollector.withValue(warningCollector) {
 
         if generatorConfig.generateKawarimi {
             let kawarimiWritten = try GeneratedFileWriter.writeIfChanged(
@@ -124,6 +127,8 @@ private enum KawarimiGenerator {
             KawarimiPerfLog.emit(phase: "generate_spec", duration: specElapsed, skipped: !specWritten)
         } else {
             KawarimiPerfLog.emit(phase: "generate_spec", duration: .zero, skipped: true)
+        }
+
         }
 
         let totalElapsed = runStarted.duration(to: clock.now)

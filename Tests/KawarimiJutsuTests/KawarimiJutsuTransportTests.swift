@@ -66,14 +66,40 @@ import Testing
     #expect(decoded["name"] == "")
 }
 
-@Test func kawarimiTransportFallsBackForUnresolvedMediaTypeReference() throws {
+@Test func unresolvedMediaTypeReferenceWarnsOnceAndFallsBack() throws {
     let url = try #require(
-        KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-ref", extension: "yaml")
+        KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-unresolved", extension: "yaml")
     )
     let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
-    let transport = KawarimiJutsu.generateSwiftSource(document: document)
+    let collector = KawarimiGenerationWarningCollector()
+    let transport = KawarimiGenerationDiagnostics.$warningCollector.withValue(collector) {
+        let transport = KawarimiJutsu.generateSwiftSource(document: document)
+        _ = KawarimiJutsu.generateKawarimiSpecSource(document: document)
+        return transport
+    }
 
     #expect(transportMockBodyJSONString(operationId: "getMissing", in: transport) == "{}")
+    #expect(collector.warnings == [
+        "[kawarimi] warning: unresolved media type reference 'Missing' at getMissing responses.200.content['application/json']"
+    ])
+}
+
+@Test func unresolvedMediaTypeReferenceFailsHandlerGeneration() throws {
+    let url = try #require(
+        KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-unresolved", extension: "yaml")
+    )
+    let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
+    do {
+        _ = try KawarimiJutsu.generateKawarimiHandlerSource(document: document, handlerStubPolicy: .throw)
+        Issue.record("expected handlerGenerationUnsupported")
+    } catch let error as KawarimiJutsuError {
+        guard case .handlerGenerationUnsupported(let operationId, let detail) = error else {
+            Issue.record("unexpected KawarimiJutsuError: \(error)")
+            return
+        }
+        #expect(operationId == "getMissing")
+        #expect(detail.contains("JSON media type reference could not be resolved"))
+    }
 }
 
 @Test func kawarimiJutsuLoadsSpecAndGeneratesMockTransport() throws {

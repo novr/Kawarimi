@@ -3,6 +3,37 @@ import KawarimiCore
 import OpenAPIKit
 import Yams
 
+package enum KawarimiGenerationDiagnostics {
+    @TaskLocal package static var warningCollector: KawarimiGenerationWarningCollector?
+}
+
+package final class KawarimiGenerationWarningCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seen: Set<String> = []
+    private var stored: [String] = []
+
+    package init() {}
+
+    package func add(_ warning: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard seen.insert(warning).inserted else { return }
+        stored.append(warning)
+    }
+
+    package var warnings: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    package func emit() {
+        for warning in warnings {
+            StandardError.write(warning)
+        }
+    }
+}
+
 public enum KawarimiJutsu {
     public static func loadOpenAPISpec(path: String) throws -> OpenAPI.Document {
         try OpenAPIDocumentLoader.load(path: path)
@@ -11,24 +42,46 @@ public enum KawarimiJutsu {
     private static func resolveContent(
         _ content: OpenAPI.Content.Map.Value?,
         components: OpenAPI.Components,
-        diagnosticPath: String = "content"
+        diagnosticPath: String
     ) -> OpenAPI.Content? {
         guard let content else { return nil }
-        guard let resolved = components[content] else {
-            if case .a(let reference) = content {
-                let name = reference.name ?? "<unnamed>"
-                StandardError.write(
-                    "[kawarimi] warning: unresolved media type reference '\(name)' at \(diagnosticPath)"
-                )
-            }
-            return nil
+        if let resolved = components[content] {
+            return resolved
         }
-        return resolved
+        if case .a(let reference) = content {
+            let name = reference.name ?? "<unnamed>"
+            let warning = "[kawarimi] warning: unresolved media type reference '\(name)' at \(diagnosticPath)"
+            if let collector = KawarimiGenerationDiagnostics.warningCollector {
+                collector.add(warning)
+            } else {
+                StandardError.write(warning)
+            }
+        }
+        return nil
+    }
+
+    private static func emittingGenerationWarnings<T>(_ body: () throws -> T) rethrows -> T {
+        if KawarimiGenerationDiagnostics.warningCollector != nil {
+            return try body()
+        }
+        let collector = KawarimiGenerationWarningCollector()
+        let result = try KawarimiGenerationDiagnostics.$warningCollector.withValue(collector, operation: body)
+        collector.emit()
+        return result
     }
 
     public static func generateSwiftSource(
         document: OpenAPI.Document,
         accessModifier: KawarimiAccessModifier = KawarimiGeneratorConfigYAML.defaults.accessModifier
+    ) -> String {
+        emittingGenerationWarnings {
+            generateSwiftSourceAssumingCollector(document: document, accessModifier: accessModifier)
+        }
+    }
+
+    private static func generateSwiftSourceAssumingCollector(
+        document: OpenAPI.Document,
+        accessModifier: KawarimiAccessModifier
     ) -> String {
         let accessKeyword = accessModifier.swiftKeyword
         let importPrefix = accessModifier.importPrefix
@@ -106,7 +159,11 @@ public enum KawarimiJutsu {
             let statusCode = OpenAPI.Response.StatusCode.status(code: code)
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither],
-                  let content = resolveContent(response.content[.json], components: components) else { continue }
+                  let content = resolveContent(
+                    response.content[.json],
+                    components: components,
+                    diagnosticPath: "\(operationId) responses.\(code).content['application/json']"
+                  ) else { continue }
             let json = mockJSONBodyFromJSONMediaType(
                 content: content,
                 components: components,
@@ -191,7 +248,11 @@ public enum KawarimiJutsu {
                 guard endpoint.operation.operationId == operationId else { continue }
                 guard let responseEither = endpoint.operation.responses[status: status],
                       let response = document.components[responseEither],
-                      let content = resolveContent(response.content[.json], components: document.components)
+                      let content = resolveContent(
+                        response.content[.json],
+                        components: document.components,
+                        diagnosticPath: "\(operationId) responses.\(statusCode).content['application/json']"
+                      )
                 else { return nil }
                 let result = mockJSONBodyFromJSONMediaTypeWithWarnings(
                     content: content,
@@ -401,6 +462,22 @@ public enum KawarimiJutsu {
         accessModifier: KawarimiAccessModifier = KawarimiGeneratorConfigYAML.defaults.accessModifier,
         handlerStubPolicy: KawarimiHandlerStubPolicy = KawarimiGeneratorConfigYAML.defaults.handlerStubPolicy
     ) throws -> (source: String, warnings: [String]) {
+        try emittingGenerationWarnings {
+            try generateKawarimiHandlerSourceAssumingCollector(
+                document: document,
+                namingStrategy: namingStrategy,
+                accessModifier: accessModifier,
+                handlerStubPolicy: handlerStubPolicy
+            )
+        }
+    }
+
+    private static func generateKawarimiHandlerSourceAssumingCollector(
+        document: OpenAPI.Document,
+        namingStrategy: KawarimiNamingStrategy,
+        accessModifier: KawarimiAccessModifier,
+        handlerStubPolicy: KawarimiHandlerStubPolicy
+    ) throws -> (source: String, warnings: [String]) {
         let accessKeyword = accessModifier.swiftKeyword
         let importPrefix = accessModifier.importPrefix
         let (methods, warnings, fatalErrorStubIndex) = try generateHandlerMethods(
@@ -605,7 +682,19 @@ public enum KawarimiJutsu {
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither] else { continue }
 
-            if let content = resolveContent(response.content[.json], components: components) {
+            let jsonDiagnosticPath = "\(operationId) responses.\(code).content['application/json']"
+            if response.content[.json] != nil {
+                guard let content = resolveContent(
+                    response.content[.json],
+                    components: components,
+                    diagnosticPath: jsonDiagnosticPath
+                ) else {
+                    throw KawarimiJutsuError.handlerGenerationUnsupported(
+                        operationId: operationId,
+                        detail:
+                            "\(operationContext)HTTP \(code) JSON media type reference could not be resolved."
+                    )
+                }
                 let initializerExpr: String?
                 do {
                     initializerExpr = try bodyExprForResponse(
@@ -678,7 +767,11 @@ public enum KawarimiJutsu {
         namingStrategy: KawarimiNamingStrategy,
         handlerStubWarnings: inout [String]
     ) throws -> String? {
-        guard let content = resolveContent(response.content[.json], components: components) else { return nil }
+        guard let content = resolveContent(
+            response.content[.json],
+            components: components,
+            diagnosticPath: "\(operationId) responses.\(httpStatus).content['application/json']"
+        ) else { return nil }
         guard let schema = resolveSchemaFromContent(content: content, components: components) else { return nil }
         let schemaHint = schemaDiagnosticHint(content: content, components: components)
         let path =
@@ -979,7 +1072,11 @@ public enum KawarimiJutsu {
         if statusCode == 204 || response.content.isEmpty {
             return [noContentSpecResponseRow(statusCode: statusCode, responseDescription: response.description)]
         }
-        if let jsonContent = resolveContent(response.content[.json], components: components) {
+        if let jsonContent = resolveContent(
+            response.content[.json],
+            components: components,
+            diagnosticPath: "\(operationId) responses.\(statusCode).content['application/json']"
+        ) {
             return specResponseRows(
                 statusCode: statusCode,
                 jsonContent: jsonContent,
@@ -991,7 +1088,11 @@ public enum KawarimiJutsu {
         let nonJSON = response.content
             .compactMap { entry -> (contentType: OpenAPI.ContentType, content: OpenAPI.Content)? in
                 guard entry.key != .json,
-                      let content = resolveContent(entry.value, components: components)
+                      let content = resolveContent(
+                        entry.value,
+                        components: components,
+                        diagnosticPath: "\(operationId) responses.\(statusCode).content['\(entry.key.rawValue)']"
+                      )
                 else { return nil }
                 return (contentType: entry.key, content: content)
             }
@@ -1075,7 +1176,11 @@ public enum KawarimiJutsu {
     ) -> [SpecRequestBodyRow]? {
         guard let requestBodyEither else { return nil }
         guard let request = components[requestBodyEither] else { return nil }
-        guard let jsonContent = resolveContent(request.content[.json], components: components) else { return nil }
+        guard let jsonContent = resolveContent(
+            request.content[.json],
+            components: components,
+            diagnosticPath: "\(operationId) requestBody.content['application/json']"
+        ) else { return nil }
 
         let required = request.required
         let description = request.description
@@ -1132,6 +1237,15 @@ public enum KawarimiJutsu {
     public static func generateKawarimiSpecSource(
         document: OpenAPI.Document,
         accessModifier: KawarimiAccessModifier = KawarimiGeneratorConfigYAML.defaults.accessModifier
+    ) -> String {
+        emittingGenerationWarnings {
+            generateKawarimiSpecSourceAssumingCollector(document: document, accessModifier: accessModifier)
+        }
+    }
+
+    private static func generateKawarimiSpecSourceAssumingCollector(
+        document: OpenAPI.Document,
+        accessModifier: KawarimiAccessModifier
     ) -> String {
         let accessKeyword = accessModifier.swiftKeyword
         let importPrefix = accessModifier.importPrefix
