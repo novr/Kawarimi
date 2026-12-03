@@ -88,7 +88,7 @@ public enum KawarimiJutsu {
             let statusCode = OpenAPI.Response.StatusCode.status(code: code)
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither],
-                  let content = response.content[.json] else { continue }
+                  let content = response.content[.json]?.contentValue else { continue }
             let json = mockJSONBodyFromJSONMediaType(
                 content: content,
                 components: components,
@@ -131,15 +131,15 @@ public enum KawarimiJutsu {
         if let exampleJSON = exampleToJSONString(content.example) {
             return (exampleJSON, [])
         }
-        guard let schemaEither = content.schema else { return ("{}", []) }
+        guard let schema = content.schema else { return ("{}", []) }
         var refChain = Set<OpenAPI.ComponentKey>()
         var synthesisContext = MockJSONSynthesisContext(
             operationId: operationId,
             diagnosticPath: "\(diagnosticPath).schema"
         )
         let json: String
-        switch schemaEither {
-        case .a(let ref):
+        switch schema.value {
+        case .reference(let ref, _):
             guard let name = ref.name,
                   let key = OpenAPI.ComponentKey(rawValue: name),
                   let schema = components.schemas[key] else {
@@ -151,7 +151,7 @@ public enum KawarimiJutsu {
                 refChain: &refChain,
                 synthesisContext: &synthesisContext
             )
-        case .b(let schema):
+        default:
             json = defaultJSONForSchema(
                 schema,
                 components: components,
@@ -173,7 +173,7 @@ public enum KawarimiJutsu {
                 guard endpoint.operation.operationId == operationId else { continue }
                 guard let responseEither = endpoint.operation.responses[status: status],
                       let response = document.components[responseEither],
-                      let content = response.content[.json]
+                      let content = response.content[.json]?.contentValue
                 else { return nil }
                 let result = mockJSONBodyFromJSONMediaTypeWithWarnings(
                     content: content,
@@ -587,7 +587,7 @@ public enum KawarimiJutsu {
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither] else { continue }
 
-            if let content = response.content[.json] {
+            if let content = response.content[.json]?.contentValue {
                 let initializerExpr: String?
                 do {
                     initializerExpr = try bodyExprForResponse(
@@ -660,7 +660,7 @@ public enum KawarimiJutsu {
         namingStrategy: KawarimiNamingStrategy,
         handlerStubWarnings: inout [String]
     ) throws -> String? {
-        guard let content = response.content[.json] else { return nil }
+        guard let content = response.content[.json]?.contentValue else { return nil }
         guard let schema = resolveSchemaFromContent(content: content, components: components) else { return nil }
         let schemaHint = schemaDiagnosticHint(content: content, components: components)
         let path =
@@ -678,21 +678,21 @@ public enum KawarimiJutsu {
     }
 
     private static func schemaDiagnosticHint(content: OpenAPI.Content, components: OpenAPI.Components) -> String? {
-        guard let schemaEither = content.schema else { return nil }
-        switch schemaEither {
-        case .a(let ref):
+        guard let schema = content.schema else { return nil }
+        switch schema.value {
+        case .reference(let ref, _):
             return ref.name.map { "components.schemas.\($0)" }
-        case .b:
+        default:
             return nil
         }
     }
 
     private static func resolveSchemaFromContent(content: OpenAPI.Content, components: OpenAPI.Components) -> JSONSchema? {
-        guard let schemaEither = content.schema else { return nil }
-        switch schemaEither {
-        case .a(let ref):
+        guard let schema = content.schema else { return nil }
+        switch schema.value {
+        case .reference(let ref, _):
             return components[ref]
-        case .b(let schema):
+        default:
             return schema
         }
     }
@@ -706,15 +706,15 @@ public enum KawarimiJutsu {
     ) throws -> String {
         let outputCase = httpStatus == 201 ? "Created" : "Ok"
         let jsonPayload = "Operations.\(operationSwiftTypeName).Output.\(outputCase).Body.jsonPayload"
-        guard let schemaEither = content.schema else { return jsonPayload }
-        switch schemaEither {
-        case .a(let ref):
+        guard let schema = content.schema else { return jsonPayload }
+        switch schema.value {
+        case .reference(let ref, _):
             if let name = ref.name {
                 // Unsanitized ref.name does not match SOG-generated Components.Schemas types.
                 return try "Components.Schemas.\(namingStrategy.swiftSchemaTypeName(for: name))"
             }
             return jsonPayload
-        case .b:
+        default:
             return jsonPayload
         }
     }
@@ -766,7 +766,8 @@ public enum KawarimiJutsu {
         let sortedNames = components.securitySchemes.keys.sorted { $0.rawValue < $1.rawValue }
         var out: [SpecSecuritySchemeEntry] = []
         for name in sortedNames {
-            guard let scheme = components.securitySchemes[name] else { continue }
+            guard let schemeEither = components.securitySchemes[name],
+                  let scheme = components[schemeEither] else { continue }
             let typeName = scheme.type.name.rawValue
             var entry = SpecSecuritySchemeEntry(
                 name: name.rawValue,
@@ -942,7 +943,7 @@ public enum KawarimiJutsu {
         var out: [NamedJSONExample] = []
         for (name, either) in map {
             guard let example = components[either] else { continue }
-            guard case let .b(value)? = example.value else { continue }
+            guard let value = example.dataOrLegacyValue else { continue }
             guard let json = exampleToJSONString(value) else { continue }
             out.append(NamedJSONExample(mapKey: name, json: json, summary: example.summary))
         }
@@ -960,7 +961,7 @@ public enum KawarimiJutsu {
         if statusCode == 204 || response.content.isEmpty {
             return [noContentSpecResponseRow(statusCode: statusCode, responseDescription: response.description)]
         }
-        if let jsonContent = response.content[.json] {
+        if let jsonContent = response.content[.json]?.contentValue {
             return specResponseRows(
                 statusCode: statusCode,
                 jsonContent: jsonContent,
@@ -970,8 +971,11 @@ public enum KawarimiJutsu {
             )
         }
         let nonJSON = response.content
-            .filter { $0.key != .json }
-            .sorted { $0.key.rawValue < $1.key.rawValue }
+            .compactMap { entry -> (contentType: OpenAPI.ContentType, content: OpenAPI.Content)? in
+                guard entry.key != .json, let content = entry.value.contentValue else { return nil }
+                return (contentType: entry.key, content: content)
+            }
+            .sorted { $0.contentType.rawValue < $1.contentType.rawValue }
         guard let entry = nonJSON.first else {
             return [noContentSpecResponseRow(statusCode: statusCode, responseDescription: response.description)]
         }
@@ -979,8 +983,8 @@ public enum KawarimiJutsu {
             statusCode: statusCode,
             responseMapKey: KawarimiExampleIds.defaultResponseMapKey,
             mockExampleIdLiteral: "nil",
-            contentType: entry.key.rawValue,
-            body: nonJSONBodyPlaceholder(content: entry.value),
+            contentType: entry.contentType.rawValue,
+            body: nonJSONBodyPlaceholder(content: entry.content),
             responseDescription: response.description,
             summaryLiteral: "nil"
         )]
@@ -1051,7 +1055,7 @@ public enum KawarimiJutsu {
     ) -> [SpecRequestBodyRow]? {
         guard let requestBodyEither else { return nil }
         guard let request = components[requestBodyEither] else { return nil }
-        guard let jsonContent = request.content[.json] else { return nil }
+        guard let jsonContent = request.content[.json]?.contentValue else { return nil }
 
         let required = request.required
         let description = request.description

@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking Changes
 
-- **Generated access:** Kawarimi generation now follows the configured `accessModifier` for `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec` instead of always emitting `public`. Consumers using `package` or `internal` must ensure that importing targets have the required access relationship.
+- **Dependencies:** The minimum supported versions are now `swift-openapi-generator` 1.14.4 and OpenAPIKit 6.1.0.
+- **Generated access:** Kawarimi generation now follows the configured `accessModifier` for `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec`. Consumers using `package` or `internal` must ensure that importing targets have the required access relationship.
 
 ## [4.4.0] - 2026-12-01
 

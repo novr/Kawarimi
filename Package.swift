@@ -168,7 +168,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
         .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.1"),
-        .package(url: "https://github.com/mattpolzin/OpenAPIKit.git", from: "3.9.0"),
+        .package(url: "https://github.com/mattpolzin/OpenAPIKit.git", from: "6.1.0"),
         .package(url: "https://github.com/apple/swift-http-types.git", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.0.0"),
     ],
