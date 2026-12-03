@@ -8,6 +8,14 @@ public enum KawarimiJutsu {
         try OpenAPIDocumentLoader.load(path: path)
     }
 
+    private static func resolveContent(
+        _ content: OpenAPI.Content.Map.Value?,
+        components: OpenAPI.Components
+    ) -> OpenAPI.Content? {
+        guard let content else { return nil }
+        return components[content]
+    }
+
     public static func generateSwiftSource(
         document: OpenAPI.Document,
         accessModifier: KawarimiAccessModifier = KawarimiGeneratorConfigYAML.defaults.accessModifier
@@ -88,7 +96,7 @@ public enum KawarimiJutsu {
             let statusCode = OpenAPI.Response.StatusCode.status(code: code)
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither],
-                  let content = response.content[.json]?.contentValue else { continue }
+                  let content = resolveContent(response.content[.json], components: components) else { continue }
             let json = mockJSONBodyFromJSONMediaType(
                 content: content,
                 components: components,
@@ -173,7 +181,7 @@ public enum KawarimiJutsu {
                 guard endpoint.operation.operationId == operationId else { continue }
                 guard let responseEither = endpoint.operation.responses[status: status],
                       let response = document.components[responseEither],
-                      let content = response.content[.json]?.contentValue
+                      let content = resolveContent(response.content[.json], components: document.components)
                 else { return nil }
                 let result = mockJSONBodyFromJSONMediaTypeWithWarnings(
                     content: content,
@@ -587,7 +595,7 @@ public enum KawarimiJutsu {
             guard let responseEither = operation.responses[status: statusCode],
                   let response = components[responseEither] else { continue }
 
-            if let content = response.content[.json]?.contentValue {
+            if let content = resolveContent(response.content[.json], components: components) {
                 let initializerExpr: String?
                 do {
                     initializerExpr = try bodyExprForResponse(
@@ -660,7 +668,7 @@ public enum KawarimiJutsu {
         namingStrategy: KawarimiNamingStrategy,
         handlerStubWarnings: inout [String]
     ) throws -> String? {
-        guard let content = response.content[.json]?.contentValue else { return nil }
+        guard let content = resolveContent(response.content[.json], components: components) else { return nil }
         guard let schema = resolveSchemaFromContent(content: content, components: components) else { return nil }
         let schemaHint = schemaDiagnosticHint(content: content, components: components)
         let path =
@@ -961,7 +969,7 @@ public enum KawarimiJutsu {
         if statusCode == 204 || response.content.isEmpty {
             return [noContentSpecResponseRow(statusCode: statusCode, responseDescription: response.description)]
         }
-        if let jsonContent = response.content[.json]?.contentValue {
+        if let jsonContent = resolveContent(response.content[.json], components: components) {
             return specResponseRows(
                 statusCode: statusCode,
                 jsonContent: jsonContent,
@@ -972,7 +980,9 @@ public enum KawarimiJutsu {
         }
         let nonJSON = response.content
             .compactMap { entry -> (contentType: OpenAPI.ContentType, content: OpenAPI.Content)? in
-                guard entry.key != .json, let content = entry.value.contentValue else { return nil }
+                guard entry.key != .json,
+                      let content = resolveContent(entry.value, components: components)
+                else { return nil }
                 return (contentType: entry.key, content: content)
             }
             .sorted { $0.contentType.rawValue < $1.contentType.rawValue }
@@ -1055,7 +1065,7 @@ public enum KawarimiJutsu {
     ) -> [SpecRequestBodyRow]? {
         guard let requestBodyEither else { return nil }
         guard let request = components[requestBodyEither] else { return nil }
-        guard let jsonContent = request.content[.json]?.contentValue else { return nil }
+        guard let jsonContent = resolveContent(request.content[.json], components: components) else { return nil }
 
         let required = request.required
         let description = request.description
