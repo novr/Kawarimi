@@ -10,10 +10,20 @@ public enum KawarimiJutsu {
 
     private static func resolveContent(
         _ content: OpenAPI.Content.Map.Value?,
-        components: OpenAPI.Components
+        components: OpenAPI.Components,
+        diagnosticPath: String = "content"
     ) -> OpenAPI.Content? {
         guard let content else { return nil }
-        return components[content]
+        guard let resolved = components[content] else {
+            if case .a(let reference) = content {
+                let name = reference.name ?? "<unnamed>"
+                StandardError.write(
+                    "[kawarimi] warning: unresolved media type reference '\(name)' at \(diagnosticPath)"
+                )
+            }
+            return nil
+        }
+        return resolved
     }
 
     public static func generateSwiftSource(

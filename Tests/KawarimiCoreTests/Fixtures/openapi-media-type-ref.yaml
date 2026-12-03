@@ -12,6 +12,25 @@ paths:
           content:
             application/json:
               $ref: "#/components/mediaTypes/Item"
+    post:
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            $ref: "#/components/mediaTypes/ItemRequest"
+      responses:
+        "204":
+          description: Item created
+  /missing:
+    get:
+      operationId: getMissing
+      responses:
+        "200":
+          description: A response with an unresolved media type reference
+          content:
+            application/json:
+              $ref: "#/components/mediaTypes/Missing"
 components:
   mediaTypes:
     Item:
@@ -19,4 +38,10 @@ components:
         type: object
         properties:
           id:
+            type: string
+    ItemRequest:
+      schema:
+        type: object
+        properties:
+          name:
             type: string

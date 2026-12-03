@@ -54,6 +54,28 @@ import Testing
     #expect(decoded["id"] == "")
 }
 
+@Test func kawarimiSpecResolvesReferencedRequestMediaType() throws {
+    let url = try #require(
+        KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-ref", extension: "yaml")
+    )
+    let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
+    let spec = KawarimiJutsu.generateKawarimiSpecSource(document: document)
+    let json = try #require(mockRequestBodyJSONString(operationId: "createItem", in: spec))
+    let decoded = try JSONDecoder().decode([String: String].self, from: Data(json.utf8))
+
+    #expect(decoded["name"] == "")
+}
+
+@Test func kawarimiTransportFallsBackForUnresolvedMediaTypeReference() throws {
+    let url = try #require(
+        KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-ref", extension: "yaml")
+    )
+    let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
+    let transport = KawarimiJutsu.generateSwiftSource(document: document)
+
+    #expect(transportMockBodyJSONString(operationId: "getMissing", in: transport) == "{}")
+}
+
 @Test func kawarimiJutsuLoadsSpecAndGeneratesMockTransport() throws {
     guard let url = KawarimiJutsuTestSupport.fixtureURL(name: "openapi", extension: "yaml") else {
         Issue.record("openapi.yaml not found in test resources")

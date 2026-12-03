@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dependencies:** The minimum supported versions are now `swift-openapi-generator` 1.14.4 and OpenAPIKit 6.1.0.
 - **Generated access:** Kawarimi generation now follows the configured `accessModifier` for `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec`. Consumers using `package` or `internal` must ensure that importing targets have the required access relationship.
 
+### Fixed
+
+- **OpenAPI media types:** Resolve `$ref` media types from `components.mediaTypes` when generating transport, handler, and spec mocks; unresolved references now emit a warning.
+
 ## [4.4.0] - 2026-12-01
 
 ### Added
