@@ -72,11 +72,8 @@ import Testing
     )
     let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
     let collector = KawarimiGenerationWarningCollector()
-    let transport = KawarimiGenerationDiagnostics.$warningCollector.withValue(collector) {
-        let transport = KawarimiJutsu.generateSwiftSource(document: document)
-        _ = KawarimiJutsu.generateKawarimiSpecSource(document: document)
-        return transport
-    }
+    let transport = KawarimiJutsu.generateSwiftSource(document: document, warningCollector: collector)
+    _ = KawarimiJutsu.generateKawarimiSpecSource(document: document, warningCollector: collector)
 
     #expect(transportMockBodyJSONString(operationId: "getMissing", in: transport) == "{}")
     #expect(collector.warnings == [
