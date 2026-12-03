@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-03
+
 ### Breaking Changes
 
 - **Dependencies:** The minimum supported versions are now `swift-openapi-generator` 1.14.4 and OpenAPIKit 6.1.0.
@@ -620,6 +622,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.0.0]: https://github.com/novr/Kawarimi/releases/tag/v5.0.0
 [4.4.0]: https://github.com/novr/Kawarimi/releases/tag/v4.4.0
 [4.3.1]: https://github.com/novr/Kawarimi/releases/tag/v4.3.1
 [4.3.0]: https://github.com/novr/Kawarimi/releases/tag/v4.3.0
