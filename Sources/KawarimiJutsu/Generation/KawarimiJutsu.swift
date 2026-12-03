@@ -65,9 +65,8 @@ public enum KawarimiJutsu {
             return try body()
         }
         let collector = KawarimiGenerationWarningCollector()
-        let result = try KawarimiGenerationDiagnostics.$warningCollector.withValue(collector, operation: body)
-        collector.emit()
-        return result
+        defer { collector.emit() }
+        return try KawarimiGenerationDiagnostics.$warningCollector.withValue(collector, operation: body)
     }
 
     public static func generateSwiftSource(
