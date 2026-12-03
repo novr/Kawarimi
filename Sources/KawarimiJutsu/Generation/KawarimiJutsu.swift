@@ -3,24 +3,15 @@ import KawarimiCore
 import OpenAPIKit
 import Yams
 
-package final class KawarimiGenerationWarningCollector: @unchecked Sendable {
-    private let lock = NSLock()
+package final class KawarimiGenerationWarningCollector {
     private var seen: Set<String> = []
-    private var stored: [String] = []
+    private(set) package var warnings: [String] = []
 
     package init() {}
 
     package func add(_ warning: String) {
-        lock.lock()
-        defer { lock.unlock() }
         guard seen.insert(warning).inserted else { return }
-        stored.append(warning)
-    }
-
-    package var warnings: [String] {
-        lock.lock()
-        defer { lock.unlock() }
-        return stored
+        warnings.append(warning)
     }
 
     package func emit() {

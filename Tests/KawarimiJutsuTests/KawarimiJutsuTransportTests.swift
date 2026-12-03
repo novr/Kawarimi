@@ -86,8 +86,13 @@ import Testing
         KawarimiJutsuTestSupport.fixtureURL(name: "openapi-media-type-unresolved", extension: "yaml")
     )
     let document = try KawarimiJutsu.loadOpenAPISpec(path: url.path())
+    let collector = KawarimiGenerationWarningCollector()
     do {
-        _ = try KawarimiJutsu.generateKawarimiHandlerSource(document: document, handlerStubPolicy: .throw)
+        _ = try KawarimiJutsu.generateKawarimiHandlerSource(
+            document: document,
+            handlerStubPolicy: .throw,
+            warningCollector: collector
+        )
         Issue.record("expected handlerGenerationUnsupported")
     } catch let error as KawarimiJutsuError {
         guard case .handlerGenerationUnsupported(let operationId, let detail) = error else {
@@ -97,6 +102,9 @@ import Testing
         #expect(operationId == "getMissing")
         #expect(detail.contains("JSON media type reference could not be resolved"))
     }
+    #expect(collector.warnings == [
+        "[kawarimi] warning: unresolved media type reference 'Missing' at getMissing responses.200.content['application/json']"
+    ])
 }
 
 @Test func kawarimiJutsuLoadsSpecAndGeneratesMockTransport() throws {
