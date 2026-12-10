@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiClient:** **`KawarimiOverrideMiddleware`** (`ClientMiddleware`) — serves matched scenario or enabled override responses in-process and forwards unmatched requests to `next` with `X-Kawarimi-*` / `X-Next-Kawarimi-*` control headers stripped (preserving other headers and the unread request body). Does not fall back to spec 2xx, `on` handlers, or `noStub`. Sharing the same in-process `KawarimiConfigStore` with **`KawarimiConfigView(store:spec:)`** applies unsaved Henge edits to the next request.
+
 ## [5.0.0] - 2026-12-03
 
 ### Breaking Changes

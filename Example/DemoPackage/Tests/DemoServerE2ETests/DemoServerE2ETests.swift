@@ -688,5 +688,51 @@ final class DemoServerE2ETests {
         #expect(recorded.count == 1)
         #expect(recorded.first?.queryItems == [RecordedQueryItem(name: "q", value: "%zz")])
     }
+
+    @Test func clientOverrideMiddlewareOverridesInMemoryAndFallsThroughToServer() async throws {
+        try await server.resetOverrides()
+        let admin = KawarimiAPIClient(baseURL: server.baseURL)
+        try await admin.clearRequests()
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kawarimi-e2e-override-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let configURL = dir.appendingPathComponent("kawarimi.json")
+        try JSONEncoder().encode(KawarimiConfig(overrides: [])).write(to: configURL, options: .atomic)
+
+        let store = try KawarimiConfigStore(
+            configURL: configURL,
+            pathPrefix: "/api",
+            persistence: .memoryOnly
+        )
+        let client = DemoServerE2EClientSupport.makeOverrideGreetingClient(
+            baseURL: server.baseURL,
+            store: store
+        )
+
+        let liveOutput = try await client.getGreeting()
+        let liveMessage = try DemoServerE2EClientSupport.greetingMessage(from: liveOutput)
+        #expect(liveMessage != "in-memory-override")
+        #expect(try await admin.fetchRequests().count == 1)
+
+        try await store.configure(
+            MockOverride(
+                path: DemoServerE2EPaths.greetPath,
+                method: .get,
+                statusCode: 200,
+                body: "{\"message\":\"in-memory-override\"}",
+                contentType: "application/json"
+            )
+        )
+        let overriddenOutput = try await client.getGreeting()
+        #expect(try DemoServerE2EClientSupport.greetingMessage(from: overriddenOutput) == "in-memory-override")
+        #expect(try await admin.fetchRequests().count == 1)
+
+        try await store.reset()
+        let afterResetOutput = try await client.getGreeting()
+        #expect(try DemoServerE2EClientSupport.greetingMessage(from: afterResetOutput) == liveMessage)
+        #expect(try await admin.fetchRequests().count == 2)
+    }
 }
 #endif

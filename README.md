@@ -33,7 +33,7 @@ The Kawarimi mock is passed to `Client` as the transport; generated code does no
 | **KawarimiValidate** | Fail CI before merge when scenario JSON would only warn at runtime — macOS: `brew install novr/taps/kawarimi-validate` |
 | **KawarimiCore** | Shared models, `KawarimiConfigStore`, `KawarimiAPIClient`, scenario resolver |
 | **KawarimiServer** | Server-side dynamic mocks without coupling to Henge UI |
-| **KawarimiClient** | Scenario header state on generated OpenAPI clients |
+| **KawarimiClient** | Scenario header state (`KawarimiClientOrchestrationMiddleware`) and in-process override middleware (`KawarimiOverrideMiddleware`, unmatched requests call `next`) for generated OpenAPI clients |
 | **KawarimiStub** | In-process stub middleware for generated OpenAPI clients (no network) |
 | **KawarimiHenge** | SwiftUI admin UI (macOS) |
 

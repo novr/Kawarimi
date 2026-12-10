@@ -52,7 +52,7 @@ public struct KawarimiConfigView: View {
         reloadNotice = { KawarimiConfigReloadPresentation.noticeMessage(for: $0) }
     }
 
-    /// Edits `store` directly in this process. Pass the same store to `KawarimiStubMiddleware` so saves apply to the next stubbed request.
+    /// Edits `store` directly in this process. Pass the same store to `KawarimiStubMiddleware` or `KawarimiOverrideMiddleware` so saves apply to the next request.
     /// With ``KawarimiConfigPersistence/memoryOnly`` edits are not written to disk and "Reload from disk" keeps them.
     public init<Spec: KawarimiFetchedSpec>(store: KawarimiConfigStore, spec: Spec) {
         let backend = HengeLocalBackend(store: store, spec: spec)

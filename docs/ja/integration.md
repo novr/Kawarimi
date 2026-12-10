@@ -84,7 +84,7 @@ SwiftPM プロダクト:
 - **KawarimiJutsu** — ジェネレータ API（CLI・テスト向け、OpenAPIKit 依存）。
 - **KawarimiHenge** — SwiftUI 管理 UI — [henge.md](henge.md)。
 - **KawarimiServer** — サーバ動的モック — [henge.md](henge.md)。
-- **KawarimiClient** — クライアントのシナリオオーケストレーション middleware — [henge.md](henge.md)。
+- **KawarimiClient** — クライアントのシナリオオーケストレーション（`KawarimiClientOrchestrationMiddleware`）および未マッチを `next` するインプロセス override middleware（`KawarimiOverrideMiddleware`） — [henge.md](henge.md#client-override-kawarimioverridemiddleware)。
 - **KawarimiStub** — クライアントのインプロセス Stub middleware（`KawarimiStubMiddleware`） — [henge.md](henge.md#client-stub-kawarimistubmiddleware)。
 
 ### KawarimiValidate バイナリ

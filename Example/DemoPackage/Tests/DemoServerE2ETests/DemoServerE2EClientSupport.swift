@@ -2,6 +2,7 @@
 import DemoAPI
 import Foundation
 import KawarimiClient
+import KawarimiCore
 import OpenAPIURLSession
 
 enum DemoServerE2EClientSupport {
@@ -18,6 +19,19 @@ enum DemoServerE2EClientSupport {
             serverURL: baseURL,
             transport: URLSessionTransport(),
             middlewares: [middleware]
+        )
+    }
+
+    static func makeOverrideGreetingClient(
+        baseURL: URL,
+        store: KawarimiConfigStore
+    ) -> Client {
+        Client(
+            serverURL: baseURL,
+            transport: URLSessionTransport(),
+            middlewares: [
+                KawarimiOverrideMiddleware(store: store, responseMap: KawarimiSpec.responseMap),
+            ]
         )
     }
 
