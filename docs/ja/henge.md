@@ -319,6 +319,7 @@ let client = Client(
 - **解決順** — (1) **`KawarimiScenarioResolver`** によるシナリオ（不一致はフォールバック）、(2) 有効 override の先頭（マッチングと **`X-Kawarimi-Example-Id`** 絞り込みは **`KawarimiServerMiddleware`** と同じ）、(3) `next`。spec の 2xx、`on` ハンドラ、`noStub` には落ちない。
 - **制御ヘッダ除去** — `next` 呼び出し前に `X-Kawarimi-*` と `X-Next-Kawarimi-*` のみを外す。`Authorization` や `Content-Length` など他ヘッダ、未読のリクエスト body、下流レスポンスはそのまま透過する。
 - **オーケストレーション併用** — 外側に **`KawarimiClientOrchestrationMiddleware`**、内側に **`KawarimiOverrideMiddleware`** を積む。**`X-Next-Kawarimi-Id`** を返すのは合成応答のみで、`next` に落ちたリクエストは終端扱い（シナリオ状態リセット）になる。また未マッチ時は制御ヘッダを外すため、下流に **`KawarimiServerMiddleware`** があってもクライアント側のシナリオ・exampleId ヘッダは渡らない。
+- **Henge で実行時に編集（未保存）** — 同じアプリプロセスで、1 つの `KawarimiConfigStore` をこの middleware と **`KawarimiConfigView(store:spec:)`** の両方に渡す。保存は次のリクエストから効く。当たった operation はインプロセスのまま、それ以外は `next` のまま。`persistence: .memoryOnly` と別プロセスの Henge は [Stub の節](#client-stub-kawarimistubmiddleware) と同じ。
 - 同じ `Client` に **`KawarimiStubMiddleware`** と同時には積まない。
 
 <a id="client-stub-kawarimistubmiddleware"></a>
@@ -354,7 +355,7 @@ let client = Client(
 - **`delayMs` / `failureMode`** — シナリオ / override 経路ではサーバ middleware と同じ（`connectionClose` は **`KawarimiMockFailureError`** を throw）。
 - **実通信** — この middleware を外して `Client` を作る。実行時のモード切替は持たない。
 - **シミュレータ / 実機** — サンドボックス外の `kawarimi.json` は読めない。JSON をアプリバンドルに入れ、`Bundle.url(forResource:…)` の `URL` を [`init(configURL:…)`](#kawarimijson--kawarimi_config) に渡す。
-- **Henge で実行時に編集（未保存）** — 同じアプリプロセスで、1 つの `KawarimiConfigStore` を Stub と **`KawarimiConfigView(store:spec:)`** の両方に渡す。Henge で保存した内容は次の Stub リクエストから効く。`persistence: .memoryOnly` では JSON を起動時に読み、編集は書き込まない。`reset()` はそのファイルを読み直す。アプリを終了すると編集は消える。別プロセス（Mac 上など）の Henge はこのメモリを共有できないので、HTTP の admin API を使う。
+- **Henge で実行時に編集（未保存）** — 同じアプリプロセスで、1 つの `KawarimiConfigStore` を Stub と **`KawarimiConfigView(store:spec:)`** の両方に渡す。Henge で保存した内容は次の Stub リクエストから効く。同じ共有は [**`KawarimiOverrideMiddleware`**](#client-override-kawarimioverridemiddleware) でも使える。`persistence: .memoryOnly` では JSON を起動時に読み、編集は書き込まない。`reset()` はそのファイルを読み直す。アプリを終了すると編集は消える。別プロセス（Mac 上など）の Henge はこのメモリを共有できないので、HTTP の admin API を使う。
 
 ```swift
 let store = try KawarimiConfigStore(

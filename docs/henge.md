@@ -320,6 +320,7 @@ let client = Client(
 - **Resolution order** — (1) scenario via **`KawarimiScenarioResolver`** (falls back on miss), (2) primary enabled override (same matching and **`X-Kawarimi-Example-Id`** narrowing as **`KawarimiServerMiddleware`**), (3) `next`. Does not fall back to spec 2xx, `on` handlers, or `noStub`.
 - **Control header stripping** — before calling `next`, removes only `X-Kawarimi-*` and `X-Next-Kawarimi-*` headers. Other request headers (such as `Authorization` and `Content-Length`), the unread request body, and the downstream response pass through untouched.
 - **With orchestration** — place **`KawarimiClientOrchestrationMiddleware`** outside **`KawarimiOverrideMiddleware`**. Only synthetic responses carry **`X-Next-Kawarimi-Id`**; requests that fall through to `next` are treated as terminal and reset scenario state. Because control headers are stripped on `next`, a downstream **`KawarimiServerMiddleware`** will not receive client-side scenario or example-id headers.
+- **Edit at runtime with Henge (unsaved)** — in the same app process, pass one `KawarimiConfigStore` to both this middleware and **`KawarimiConfigView(store:spec:)`**. Saves apply to the next request: a matching operation stays in-process, and the rest still call `next`. `persistence: .memoryOnly` and another process's Henge behave as in the [stub section](#client-stub-kawarimistubmiddleware).
 - Do not stack with **`KawarimiStubMiddleware`** on the same `Client`.
 
 <a id="client-stub-kawarimistubmiddleware"></a>
@@ -355,7 +356,7 @@ let client = Client(
 - **`delayMs` / `failureMode`** — same as the server middleware for scenario / override paths (`connectionClose` throws **`KawarimiMockFailureError`**).
 - **Real network** — build the `Client` without this middleware. There is no runtime mode switch.
 - **Simulator / device** — a `kawarimi.json` outside the app sandbox is not readable. Put the JSON in the app bundle and pass the `URL` from `Bundle.url(forResource:…)` to [`init(configURL:…)`](#kawarimijson--kawarimi_config).
-- **Edit at runtime with Henge (unsaved)** — in the same app process, pass one `KawarimiConfigStore` to both the stub and **`KawarimiConfigView(store:spec:)`**. Saves in Henge apply to the next stubbed request. With `persistence: .memoryOnly` the JSON is read at startup and edits are never written; `reset()` reads that file again. Edits are lost when the app exits. A Henge running in another process (for example on the Mac) cannot share this memory; use the HTTP admin API there.
+- **Edit at runtime with Henge (unsaved)** — in the same app process, pass one `KawarimiConfigStore` to both the stub and **`KawarimiConfigView(store:spec:)`**. Saves in Henge apply to the next stubbed request. The same sharing works with [**`KawarimiOverrideMiddleware`**](#client-override-kawarimioverridemiddleware). With `persistence: .memoryOnly` the JSON is read at startup and edits are never written; `reset()` reads that file again. Edits are lost when the app exits. A Henge running in another process (for example on the Mac) cannot share this memory; use the HTTP admin API there.
 
 ```swift
 let store = try KawarimiConfigStore(
