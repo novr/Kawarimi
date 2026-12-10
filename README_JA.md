@@ -33,7 +33,7 @@ Kawarimi（モック）は `Client` に transport として渡す。生成コー
 | **KawarimiValidate** | ランタイムでは warning のみの構造問題を、マージ前に CI で落とす — macOS: `brew install novr/taps/kawarimi-validate` |
 | **KawarimiCore** | 共有モデル、`KawarimiConfigStore`、`KawarimiAPIClient`、シナリオ resolver |
 | **KawarimiServer** | Henge UI に依存しないサーバ側動的モック |
-| **KawarimiClient** | 生成 OpenAPI クライアントのシナリオヘッダー state |
+| **KawarimiClient** | 生成 OpenAPI クライアント向けシナリオヘッダー state（`KawarimiClientOrchestrationMiddleware`）と、未マッチを `next` するインプロセス override middleware（`KawarimiOverrideMiddleware`） |
 | **KawarimiStub** | 生成 OpenAPI クライアント向けインプロセス Stub middleware（ネットワークなし） |
 | **KawarimiHenge** | SwiftUI 管理 UI（macOS） |
 

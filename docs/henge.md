@@ -23,7 +23,7 @@ Kawarimi does not ship a Vapor product; combine your generated API target with t
 | Henge file store + matching | **KawarimiCore** (this package) |
 | Dynamic mock on server operations | **KawarimiServer** (`KawarimiServerMiddleware`) |
 | Henge admin HTTP (`__kawarimi/*`) | **KawarimiServer** (`KawarimiAdminHTTPHandler`; admin is outside OpenAPI registration) |
-| Scenario orchestration on OpenAPI client | **KawarimiClient** (`KawarimiClientOrchestrationMiddleware`) |
+| Scenario orchestration & partial in-process overrides on OpenAPI client | **KawarimiClient** (`KawarimiClientOrchestrationMiddleware`, `KawarimiOverrideMiddleware`) |
 | In-process stub on OpenAPI client | **KawarimiStub** (`KawarimiStubMiddleware`) |
 
 `DemoPackage` layout and `DemoServer` entrypoints: [Example/README.md](../Example/README.md).
@@ -207,7 +207,7 @@ Path forwarding uses **`KawarimiPath.aligned`** with `apiPathPrefix` (re-apply p
 
 When upstream is set, responses may include **`X-Kawarimi-Proxy-Action: mock`** or **`forward`**. This header is **not** added when upstream is unset.
 
-**Out of scope (v1):** production transparent proxy / API gateway use; Client-side middleware switching between stub and upstream (in-process stubs without a server are [**`KawarimiStubMiddleware`**](#client-stub-kawarimistubmiddleware), which never forwards); catch-all forward for unregistered paths; path remapping; Cookie rewrite; admin auth.
+**Out of scope (v1):** production transparent proxy / API gateway use; catch-all forward for unregistered paths; path remapping; Cookie rewrite; admin auth. For client-side partial in-process overrides without a sidecar, use [**`KawarimiOverrideMiddleware`**](#client-override-kawarimioverridemiddleware) (in-process stubs that never call `next` remain [**`KawarimiStubMiddleware`**](#client-stub-kawarimistubmiddleware)).
 
 ### Override matching product rules
 
@@ -218,7 +218,7 @@ The **single source of truth for matching and primary selection** is **KawarimiC
    - **Incoming HTTP (server):** Compare the request URL (path only) to the persisted override `path` using `PathTemplate` + `pathPrefix` (`overrideMatchesIncomingRequest`).
    - **Explorer row (Henge):** Compare the spec / row template path to the persisted `path` using `KawarimiPath.aligned` (`overrideMatchesOperation`).
 3. **Primary selection** — Among **enabled** overrides that match the same operation, the **first** after `sortedForOverrideTieBreak` wins (`path` → `statusCode` → `name` → `exampleId`; stable sort preserves `hits` order for equal keys). **`X-Kawarimi-Example-Id`** narrows candidates only on **incoming** requests (`matchingEnabledOverrides`); the explorer does not send this header.
-4. **Non-goals** — In-process `Kawarimi` (`ClientTransport`) does not apply runtime overrides (#75). Use **`KawarimiStubMiddleware`** for in-process overrides on a generated client.
+4. **Non-goals** — In-process `Kawarimi` (`ClientTransport`) does not apply runtime overrides (#75). Use **`KawarimiOverrideMiddleware`** for partial overrides with `next` passthrough, or **`KawarimiStubMiddleware`** for offline stubs that never call `next`.
 
 API summary:
 
@@ -296,6 +296,31 @@ OpenAPI **`ClientMiddleware`** in **KawarimiClient** (depends on swift-openapi-r
 - Terminal response (no **`X-Next-Kawarimi-Id`**) clears state for that scenario — including error responses without a next header (the next request restarts from `initial` on the server).
 - **Concurrent requests** for the same `scenarioId` share one state map; the last response’s **`X-Next-Kawarimi-Id`** wins (documented behavior for parallel UI/tests).
 - **`reset(scenarioId:)`** / **`resetAll()`** for tests or manual reset.
+
+<a id="client-override-kawarimioverridemiddleware"></a>
+
+#### Client override (`KawarimiOverrideMiddleware`)
+
+OpenAPI **`ClientMiddleware`** in **KawarimiClient**. Answers matched scenario or enabled override requests in-process and calls `next` for everything else.
+
+```swift
+let client = Client(
+    serverURL: URL(string: "https://api.example.com/api")!,
+    transport: URLSessionTransport(),
+    middlewares: [
+        KawarimiClientOrchestrationMiddleware(scenarioIdProvider: { _ in "login" }),
+        KawarimiOverrideMiddleware(
+            store: store,
+            responseMap: KawarimiSpec.responseMap
+        ),
+    ]
+)
+```
+
+- **Resolution order** — (1) scenario via **`KawarimiScenarioResolver`** (falls back on miss), (2) primary enabled override (same matching and **`X-Kawarimi-Example-Id`** narrowing as **`KawarimiServerMiddleware`**), (3) `next`. Does not fall back to spec 2xx, `on` handlers, or `noStub`.
+- **Control header stripping** — before calling `next`, removes only `X-Kawarimi-*` and `X-Next-Kawarimi-*` headers. Other request headers (such as `Authorization` and `Content-Length`), the unread request body, and the downstream response pass through untouched.
+- **With orchestration** — place **`KawarimiClientOrchestrationMiddleware`** outside **`KawarimiOverrideMiddleware`**. Only synthetic responses carry **`X-Next-Kawarimi-Id`**; requests that fall through to `next` are treated as terminal and reset scenario state. Because control headers are stripped on `next`, a downstream **`KawarimiServerMiddleware`** will not receive client-side scenario or example-id headers.
+- Do not stack with **`KawarimiStubMiddleware`** on the same `Client`.
 
 <a id="client-stub-kawarimistubmiddleware"></a>
 

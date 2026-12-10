@@ -23,7 +23,7 @@ Kawarimi 単体に Vapor 用プロダクトはありません。生成した API
 | Henge の設定ストア・マッチング | **KawarimiCore**（本パッケージ） |
 | サーバ operation への動的モック | **KawarimiServer**（`KawarimiServerMiddleware`） |
 | Henge 管理 HTTP（`__kawarimi/*`） | **KawarimiServer**（`KawarimiAdminHTTPHandler`。admin は OpenAPI 登録外） |
-| OpenAPI クライアントのシナリオオーケストレーション | **KawarimiClient**（`KawarimiClientOrchestrationMiddleware`） |
+| OpenAPI クライアントのシナリオオーケストレーション・部分インプロセス override | **KawarimiClient**（`KawarimiClientOrchestrationMiddleware`、`KawarimiOverrideMiddleware`） |
 | OpenAPI クライアントのインプロセス Stub | **KawarimiStub**（`KawarimiStubMiddleware`） |
 
 本リポジトリの **`DemoPackage` の構成** と **`DemoServer` のエントリポイント**: [Example/README_JA.md](../../Example/README_JA.md)。
@@ -206,7 +206,7 @@ upstream への forward は **`KawarimiServerMiddleware`** が **`KawarimiUpstre
 
 upstream 設定時のみ、レスポンスに **`X-Kawarimi-Proxy-Action: mock`** または **`forward`** が付くことがあります。未設定時は付きません。
 
-**v1 スコープ外:** 本番透過プロキシ / API ゲートウェイとしての利用；Client middleware による Stub と upstream の切り替え（サーバなしのインプロセス Stub は [**`KawarimiStubMiddleware`**](#client-stub-kawarimistubmiddleware)。転送はしない）；未登録 path の catch-all；path リマップ；Cookie リライト；admin 認証。
+**v1 スコープ外:** 本番透過プロキシ / API ゲートウェイとしての利用；未登録 path の catch-all；path リマップ；Cookie リライト；admin 認証。sidecar なしでクライアント側の一部だけをインプロセス差し替えする用途には [**`KawarimiOverrideMiddleware`**](#client-override-kawarimioverridemiddleware) を使います（`next` を呼ばない完全オフライン Stub は [**`KawarimiStubMiddleware`**](#client-stub-kawarimistubmiddleware)）。
 
 ### オーバーライドマッチングの Product ルール
 
@@ -217,7 +217,7 @@ upstream 設定時のみ、レスポンスに **`X-Kawarimi-Proxy-Action: mock`*
    - **着信 HTTP（サーバ）:** リクエスト URL（path のみ）と persisted `path` を `PathTemplate` + `pathPrefix` で比較（`overrideMatchesIncomingRequest`）。
    - **エクスプローラ行（Henge）:** spec / 行のテンプレート path と persisted `path` を `KawarimiPath.aligned` で比較（`overrideMatchesOperation`）。
 3. **Primary selection** — 同一 operation にマッチする **enabled** 行のうち、`sortedForOverrideTieBreak` の**先頭**がプライマリ（`path` → `statusCode` → `name` → `exampleId`、同順位は安定ソートで `hits` 順を維持）。**`X-Kawarimi-Example-Id`** は**着信**時のみ候補を絞ります（`matchingEnabledOverrides`）。エクスプローラはこのヘッダーを送りません。
-4. **非目標** — プロセス内 `Kawarimi`（`ClientTransport`）は実行時オーバーライド非対応（#75）。生成クライアントでインプロセスにオーバーライドを当てるなら **`KawarimiStubMiddleware`** を使う。
+4. **非目標** — プロセス内 `Kawarimi`（`ClientTransport`）は実行時オーバーライド非対応（#75）。未マッチを `next` に流す部分差し替えなら **`KawarimiOverrideMiddleware`**、`next` を呼ばない完全オフライン Stub なら **`KawarimiStubMiddleware`** を使う。
 
 API 対応:
 
@@ -295,6 +295,31 @@ API 対応:
 - 終端レスポンス（**`X-Next-Kawarimi-Id` なし**）で当該シナリオの state を破棄 — next ヘッダーのないエラー応答も同様（次リクエストはサーバー上で `initial` から）。
 - **並行リクエスト**で同一 `scenarioId` を共有する場合、state は1つ。最後に返った **`X-Next-Kawarimi-Id`** が勝つ（並列 UI／テスト向けの文書化された挙動）。
 - テストや手動リセット用に **`reset(scenarioId:)`** / **`resetAll()`**。
+
+<a id="client-override-kawarimioverridemiddleware"></a>
+
+#### クライアント Override（`KawarimiOverrideMiddleware`）
+
+**KawarimiClient** の OpenAPI **`ClientMiddleware`**。マッチしたシナリオまたは有効 override だけをインプロセスで返し、それ以外は `next` を呼ぶ。
+
+```swift
+let client = Client(
+    serverURL: URL(string: "https://api.example.com/api")!,
+    transport: URLSessionTransport(),
+    middlewares: [
+        KawarimiClientOrchestrationMiddleware(scenarioIdProvider: { _ in "login" }),
+        KawarimiOverrideMiddleware(
+            store: store,
+            responseMap: KawarimiSpec.responseMap
+        ),
+    ]
+)
+```
+
+- **解決順** — (1) **`KawarimiScenarioResolver`** によるシナリオ（不一致はフォールバック）、(2) 有効 override の先頭（マッチングと **`X-Kawarimi-Example-Id`** 絞り込みは **`KawarimiServerMiddleware`** と同じ）、(3) `next`。spec の 2xx、`on` ハンドラ、`noStub` には落ちない。
+- **制御ヘッダ除去** — `next` 呼び出し前に `X-Kawarimi-*` と `X-Next-Kawarimi-*` のみを外す。`Authorization` や `Content-Length` など他ヘッダ、未読のリクエスト body、下流レスポンスはそのまま透過する。
+- **オーケストレーション併用** — 外側に **`KawarimiClientOrchestrationMiddleware`**、内側に **`KawarimiOverrideMiddleware`** を積む。**`X-Next-Kawarimi-Id`** を返すのは合成応答のみで、`next` に落ちたリクエストは終端扱い（シナリオ状態リセット）になる。また未マッチ時は制御ヘッダを外すため、下流に **`KawarimiServerMiddleware`** があってもクライアント側のシナリオ・exampleId ヘッダは渡らない。
+- 同じ `Client` に **`KawarimiStubMiddleware`** と同時には積まない。
 
 <a id="client-stub-kawarimistubmiddleware"></a>
 

@@ -84,7 +84,7 @@ SwiftPM products:
 - **KawarimiJutsu** — generator API (CLI/tests; OpenAPIKit).
 - **KawarimiHenge** — SwiftUI admin — [henge.md](henge.md).
 - **KawarimiServer** — server dynamic mocks — [henge.md](henge.md).
-- **KawarimiClient** — client scenario orchestration middleware — [henge.md](henge.md).
+- **KawarimiClient** — client scenario orchestration (`KawarimiClientOrchestrationMiddleware`) and in-process override middleware (`KawarimiOverrideMiddleware`, unmatched requests call `next`) — [henge.md](henge.md#client-override-kawarimioverridemiddleware).
 - **KawarimiStub** — in-process client stub middleware (`KawarimiStubMiddleware`) — [henge.md](henge.md#client-stub-kawarimistubmiddleware).
 
 ### KawarimiValidate binary
