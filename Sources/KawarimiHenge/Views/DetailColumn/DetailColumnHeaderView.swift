@@ -421,57 +421,67 @@ struct DetailColumnHeaderView: View {
             responseBodyHeading
 
             VStack(alignment: .leading, spacing: 8) {
-                Group {
-                    if preview.isEmpty {
-                        Text("Empty body")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        Text(preview.previewText)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(Color.white.opacity(0.9))
-                            .lineLimit(5)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
+                if let onOpenJsonEditor = actions.onOpenJsonEditor {
+                    Button(action: onOpenJsonEditor) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if preview.isEmpty {
+                                Text("Empty body")
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            } else {
+                                Text(preview.previewText)
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(Color.white.opacity(0.9))
+                                    .lineLimit(5)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(10)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .fill(Color(red: 0.1, green: 0.11, blue: 0.13))
+                                    )
+                            }
+
+                            HStack {
+                                Label(
+                                    DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: preview.lineCount),
+                                    systemImage: "curlybraces"
+                                )
+                                .font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
                             .background(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(Color(red: 0.1, green: 0.11, blue: 0.13))
+                                    .fill(ExplorerPalette.subtleAccentFill)
                             )
+                        }
+                        .contentShape(Rectangle())
                     }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    actions.onOpenJsonEditor?()
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: preview.lineCount))
+                } else if !preview.isEmpty {
+                    Text(preview.previewText)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(Color.white.opacity(0.9))
+                        .lineLimit(5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color(red: 0.1, green: 0.11, blue: 0.13))
+                        )
                 }
 
                 if let msg = model.validationMessage {
                     Text(msg)
                         .font(.caption)
                         .foregroundStyle(EditorValidation.isJsonErrorMessage(msg) ? .red : .secondary)
-                }
-
-                if let onOpenJsonEditor = actions.onOpenJsonEditor {
-                    Button(action: onOpenJsonEditor) {
-                        HStack {
-                            Label(
-                                DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: preview.lineCount),
-                                systemImage: "curlybraces"
-                            )
-                            .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(ExplorerPalette.subtleAccentFill)
-                        )
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }

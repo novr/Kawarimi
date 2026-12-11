@@ -3,8 +3,10 @@ import KawarimiHengeCore
 import SwiftUI
 
 struct DetailColumnJsonEditorScreen: View {
+    let endpointTitle: String
     @Binding var mock: MockOverride
     let validationMessage: String?
+    let errorMessage: String?
     let hasUnsavedChanges: Bool
     let onValidate: () -> Void
     let onFormat: () -> Void
@@ -33,19 +35,24 @@ struct DetailColumnJsonEditorScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if hasUnsavedChanges {
-                HStack {
+            HStack(spacing: 8) {
+                Text(endpointTitle)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 0)
+                if hasUnsavedChanges {
                     Text("Not saved")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.orange)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.orange.opacity(0.15), in: Capsule())
-                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, tightVertical ? 10 : 16)
-                .padding(.top, 8)
             }
+            .padding(.horizontal, tightVertical ? 10 : 16)
+            .padding(.top, 8)
 
             DetailColumnJsonEditorView(
                 bodyText: bodyTextBinding,
@@ -53,7 +60,14 @@ struct DetailColumnJsonEditorScreen: View {
                 tightVertical: tightVertical,
                 focus: $detailFocus
             )
-            .padding(.top, hasUnsavedChanges ? 0 : 10)
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .padding(.horizontal, tightVertical ? 10 : 16)
+                    .padding(.bottom, 6)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(ExplorerPalette.surface)

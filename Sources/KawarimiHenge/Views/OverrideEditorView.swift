@@ -525,35 +525,38 @@ struct OverrideEditorView: View {
     @ViewBuilder
     private func compactDetailDestination(for key: EndpointRowKey) -> some View {
         if let item = store.specItem(for: key, endpoints: endpoints) {
-            OverrideDetailColumnView(
-                endpointItem: item,
-                securitySchemeCatalog: securitySchemeCatalog,
-                overrides: overrides,
-                apiPathPrefix: specPathPrefix,
-                primaryOverride: primaryOverride(for: item),
-                mock: mockBinding(for: item),
-                validationMessage: validationMessageBinding,
-                hasUnsavedChanges: store.hasUnsavedDraft(
-                    for: key,
-                    pathPrefix: specPathPrefix,
-                    endpoints: endpoints,
-                    overrides: overrides
-                ),
-                embedNavigationStack: false,
-                showToolbarRefresh: false,
-                onRefresh: onRefresh,
-                onValidate: { store.validateBody() },
-                onFormat: { store.formatBody() },
-                onSave: { Task { await applyWithBody(endpointItem: item) } },
-                onReset: { Task { await clearOverride(endpointItem: item) } },
-                onDisableCurrentMock: { Task { await disableCurrentMockRow(endpointItem: item) } },
-                onRemoveDisabledOverrides: { Task { await removeDisabledOverridesForOperation(endpointItem: item) } },
-                pinnedNumberedResponseChip: store.pinnedNumberedResponseChip(for: key),
-                onResponseChipSelected: syncPinnedNumberedResponseChip(afterSelecting:),
-                onOpenJsonEditor: {
-                    compactPath.append(.jsonEditor(key))
-                }
-            )
+            VStack(spacing: 0) {
+                OverrideDetailColumnView(
+                    endpointItem: item,
+                    securitySchemeCatalog: securitySchemeCatalog,
+                    overrides: overrides,
+                    apiPathPrefix: specPathPrefix,
+                    primaryOverride: primaryOverride(for: item),
+                    mock: mockBinding(for: item),
+                    validationMessage: validationMessageBinding,
+                    hasUnsavedChanges: store.hasUnsavedDraft(
+                        for: key,
+                        pathPrefix: specPathPrefix,
+                        endpoints: endpoints,
+                        overrides: overrides
+                    ),
+                    embedNavigationStack: false,
+                    showToolbarRefresh: false,
+                    onRefresh: onRefresh,
+                    onValidate: { store.validateBody() },
+                    onFormat: { store.formatBody() },
+                    onSave: { Task { await applyWithBody(endpointItem: item) } },
+                    onReset: { Task { await clearOverride(endpointItem: item) } },
+                    onDisableCurrentMock: { Task { await disableCurrentMockRow(endpointItem: item) } },
+                    onRemoveDisabledOverrides: { Task { await removeDisabledOverridesForOperation(endpointItem: item) } },
+                    pinnedNumberedResponseChip: store.pinnedNumberedResponseChip(for: key),
+                    onResponseChipSelected: syncPinnedNumberedResponseChip(afterSelecting:),
+                    onOpenJsonEditor: {
+                        compactPath.append(.jsonEditor(key))
+                    }
+                )
+                errorBanner
+            }
             .onAppear {
                 if store.detail?.endpointRowKey != key {
                     store.applySelection(key, pathPrefix: specPathPrefix, endpoints: endpoints, overrides: overrides)
@@ -592,8 +595,10 @@ struct OverrideEditorView: View {
     private func compactJsonEditorDestination(for key: EndpointRowKey) -> some View {
         if let item = store.specItem(for: key, endpoints: endpoints) {
             DetailColumnJsonEditorScreen(
+                endpointTitle: "\(item.endpoint.method.rawValue) \(item.endpoint.path)",
                 mock: mockBinding(for: item),
                 validationMessage: store.detail?.validationMessage,
+                errorMessage: errorMessage.wrappedValue,
                 hasUnsavedChanges: store.hasUnsavedDraft(
                     for: key,
                     pathPrefix: specPathPrefix,

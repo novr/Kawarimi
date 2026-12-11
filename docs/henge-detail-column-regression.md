@@ -6,9 +6,9 @@ Guards against regressions in the override **detail column** (header, JSON edito
 
 | Failure | Pass when |
 |---------|-----------|
-| Bottom toolbar missing | Validate / Format / Save / Reset stay visible with the editor |
-| Header crushed or hidden | Operation ID, tags, parameters (when present), and status chips remain readable |
-| Long JSON hides chrome | Toolbar stays fixed; only the JSON area scrolls |
+| Bottom toolbar missing | Regular layout (macOS / regular-width iPad): Validate / Format / Save / Reset stay visible with the editor. Compact iOS: Save / Reset stay visible on detail; Validate / Format / Save stay visible on the Response JSON screen |
+| Header crushed or hidden | Regular layout: Operation ID, tags, parameters (when present), and status chips remain readable. Compact iOS: Response Status and JSON preview lead; Options and Endpoint info expand cleanly via disclosures |
+| Long JSON hides chrome | Regular layout: toolbar stays fixed and only the JSON area scrolls. Compact iOS: Response JSON screen keeps its toolbar fixed while only the editor scrolls |
 
 Numeric layout: `DetailColumnLayoutCoreTests` (#118). **Preview** covers stateless layout only; **manual** checks below cover the rest.
 
@@ -34,6 +34,7 @@ Not in Preview: mock off, dirty/save errors, chip apply, sheets — exercise in 
 | Long JSON on any op | Toolbar fixed; editor body scrolls |
 | Del on a saved row | One tap removes the matching saved row on the server (no extra disable-then-delete step) |
 | Turn off but keep row | Inactive chip + Save keeps the row disabled with JSON preserved |
+| Compact iOS detail & JSON screen | Response Status and JSON preview appear first; tapping preview or `Edit JSON` pushes `Response JSON` with Validate / Format / Save; `Options` and `Endpoint info` fold/expand cleanly |
 
 ## See also
 
