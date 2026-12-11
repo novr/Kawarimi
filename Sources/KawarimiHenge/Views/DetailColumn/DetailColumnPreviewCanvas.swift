@@ -94,7 +94,9 @@ private struct DetailColumnChromePreviewHost: View {
                         pinnedNumberedResponseChip: false,
                         hasUnsavedChanges: false,
                         tightVertical: false,
+                        compactHierarchy: false,
                         showResponseBodyHeading: true,
+                        validationMessage: nil,
                         selectedResponseDocumentation: nil,
                         canRemoveCurrentMockRow: false,
                         disabledOverridesCount: 0,
@@ -104,7 +106,8 @@ private struct DetailColumnChromePreviewHost: View {
                         onApplyChip: { _ in },
                         onDisableCurrentMock: {},
                         onRemoveDisabledOverrides: {},
-                        onPresentAddCustom: {}
+                        onPresentAddCustom: {},
+                        onOpenJsonEditor: nil
                     ),
                     bindings: DetailColumnHeaderBindings(
                         mock: $mock,
@@ -179,7 +182,9 @@ private struct DetailColumnHeaderPreviewHost: View {
                 pinnedNumberedResponseChip: false,
                 hasUnsavedChanges: false,
                 tightVertical: false,
+                compactHierarchy: false,
                 showResponseBodyHeading: true,
+                validationMessage: nil,
                 selectedResponseDocumentation: nil,
                 canRemoveCurrentMockRow: false,
                 disabledOverridesCount: 0,
@@ -189,7 +194,8 @@ private struct DetailColumnHeaderPreviewHost: View {
                 onApplyChip: { _ in },
                 onDisableCurrentMock: {},
                 onRemoveDisabledOverrides: {},
-                onPresentAddCustom: {}
+                onPresentAddCustom: {},
+                onOpenJsonEditor: nil
             ),
             bindings: DetailColumnHeaderBindings(
                 mock: $mock,

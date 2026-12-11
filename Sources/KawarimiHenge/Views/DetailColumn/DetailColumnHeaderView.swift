@@ -14,23 +14,43 @@ struct DetailColumnHeaderView: View {
     let actions: DetailColumnHeaderActions
     let bindings: DetailColumnHeaderBindings
 
+    @State private var isResponseStatusHelpExpanded = false
+    @State private var isOptionsExpanded = false
+    @State private var isEndpointInfoExpanded = false
+
     private var endpoint: any SpecEndpointProviding { model.endpointItem.endpoint }
 
     var body: some View {
         VStack(alignment: .leading, spacing: model.tightVertical ? 12 : 20) {
-            operationIdSection
-            rowIdSection
-            tagsDocumentationSection
-            parametersDocumentationSection
-            requestBodiesDocumentationSection
-            securityDocumentationSection
-            detailTopChrome
-            if model.showResponseBodyHeading {
-                responseBodyHeading
+            if model.compactHierarchy {
+                compactHeaderBody
+            } else {
+                operationIdSection
+                rowIdSection
+                tagsDocumentationSection
+                parametersDocumentationSection
+                requestBodiesDocumentationSection
+                securityDocumentationSection
+                detailTopChrome
+                if model.showResponseBodyHeading {
+                    responseBodyHeading
+                }
             }
         }
         .padding(model.tightVertical ? 10 : 16)
         .padding(.bottom, 12)
+    }
+
+    @ViewBuilder
+    private var compactHeaderBody: some View {
+        unsavedBadgeIfNeeded
+        responseStatusSection(collapsibleHelp: true)
+        selectedResponseDocumentationSection
+        if model.showResponseBodyHeading {
+            compactResponseBodyCard
+        }
+        compactOptionsDisclosure
+        compactEndpointInfoDisclosure
     }
 
     @ViewBuilder
@@ -265,6 +285,15 @@ struct DetailColumnHeaderView: View {
 
     @ViewBuilder
     private var detailTopChrome: some View {
+        unsavedBadgeIfNeeded
+        responseStatusSection(collapsibleHelp: false)
+        selectedResponseDocumentationSection
+        responseDelaySection
+        failureProfileSection
+    }
+
+    @ViewBuilder
+    private var unsavedBadgeIfNeeded: some View {
         if model.hasUnsavedChanges {
             HStack {
                 Text("Not saved")
@@ -276,18 +305,37 @@ struct DetailColumnHeaderView: View {
                 Spacer(minLength: 0)
             }
         }
+    }
 
+    private func responseStatusSection(collapsibleHelp: Bool) -> some View {
         VStack(alignment: .leading, spacing: model.tightVertical ? 6 : 8) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: model.tightVertical ? 4 : 6) {
-                    Text("RESPONSE STATUS")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(.secondary)
-                        .tracking(0.6)
-                    Text("P marks the row that is active on the server (primary mock). Selected chip is what you are editing. When no row is active, Spec is effective. Save sends the current chip: enabled rows become primary; disabled rows stay off and still persist JSON. Add creates another row. Long-press a chip to copy example id. Del removes the saved row for the current chip from the server, or clears an unsaved draft locally.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                        .lineLimit(model.tightVertical ? 4 : nil)
+                    HStack(spacing: 6) {
+                        Text("RESPONSE STATUS")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .tracking(0.6)
+                        if collapsibleHelp {
+                            Button {
+                                isResponseStatusHelpExpanded.toggle()
+                            } label: {
+                                Image(systemName: isResponseStatusHelpExpanded ? "info.circle.fill" : "info.circle")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .frame(minWidth: 28, minHeight: 28)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Toggle response status help")
+                        }
+                    }
+                    if !collapsibleHelp || isResponseStatusHelpExpanded {
+                        Text("P marks the row that is active on the server (primary mock). Selected chip is what you are editing. When no row is active, Spec is effective. Save sends the current chip: enabled rows become primary; disabled rows stay off and still persist JSON. Add creates another row. Long-press a chip to copy example id. Del removes the saved row for the current chip from the server, or clears an unsaved draft locally.")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(model.tightVertical ? 4 : nil)
+                    }
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 10) {
@@ -324,9 +372,9 @@ struct DetailColumnHeaderView: View {
             }
             responseStatusChipStrip
         }
+    }
 
-        selectedResponseDocumentationSection
-
+    private var responseDelaySection: some View {
         VStack(alignment: .leading, spacing: model.tightVertical ? 6 : 8) {
             Text("RESPONSE DELAY")
                 .font(.caption2.weight(.bold))
@@ -343,8 +391,11 @@ struct DetailColumnHeaderView: View {
                 .keyboardType(.numberPad)
                 #endif
                 .frame(maxWidth: 120)
+                .focused(bindings.focus, equals: .delayMs)
         }
+    }
 
+    private var failureProfileSection: some View {
         VStack(alignment: .leading, spacing: model.tightVertical ? 6 : 8) {
             Text("FAILURE PROFILE")
                 .font(.caption2.weight(.bold))
@@ -362,6 +413,156 @@ struct DetailColumnHeaderView: View {
             .pickerStyle(.menu)
             .frame(maxWidth: 240, alignment: .leading)
         }
+    }
+
+    private var compactResponseBodyCard: some View {
+        let preview = DetailColumnLayoutCore.jsonPreview(body: bindings.mock.wrappedValue.body)
+        return VStack(alignment: .leading, spacing: 10) {
+            responseBodyHeading
+
+            VStack(alignment: .leading, spacing: 8) {
+                Group {
+                    if preview.isEmpty {
+                        Text("Empty body")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text(preview.previewText)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Color.white.opacity(0.9))
+                            .lineLimit(5)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color(red: 0.1, green: 0.11, blue: 0.13))
+                            )
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    actions.onOpenJsonEditor?()
+                }
+
+                if let msg = model.validationMessage {
+                    Text(msg)
+                        .font(.caption)
+                        .foregroundStyle(EditorValidation.isJsonErrorMessage(msg) ? .red : .secondary)
+                }
+
+                if let onOpenJsonEditor = actions.onOpenJsonEditor {
+                    Button(action: onOpenJsonEditor) {
+                        HStack {
+                            Label(
+                                DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: preview.lineCount),
+                                systemImage: "curlybraces"
+                            )
+                            .font(.subheadline.weight(.semibold))
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(ExplorerPalette.subtleAccentFill)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(model.tightVertical ? 10 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(ExplorerPalette.surfaceElevated)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(ExplorerPalette.groupedFieldStroke, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
+    }
+
+    private var compactOptionsDisclosure: some View {
+        let summary = DetailColumnLayoutCore.optionsSummary(
+            delayMs: bindings.mock.wrappedValue.delayMs,
+            failureMode: bindings.mock.wrappedValue.failureMode
+        )
+        return DisclosureGroup(isExpanded: $isOptionsExpanded) {
+            VStack(alignment: .leading, spacing: model.tightVertical ? 12 : 16) {
+                responseDelaySection
+                failureProfileSection
+            }
+            .padding(.top, 10)
+        } label: {
+            HStack(spacing: 8) {
+                Text("Options")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                if let summary {
+                    Text(summary)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .tint(.secondary)
+        .padding(model.tightVertical ? 10 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(ExplorerPalette.surfaceElevated)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(ExplorerPalette.groupedFieldStroke, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
+    }
+
+    private var compactEndpointInfoDisclosure: some View {
+        DisclosureGroup(isExpanded: $isEndpointInfoExpanded) {
+            VStack(alignment: .leading, spacing: model.tightVertical ? 10 : 12) {
+                operationIdSection
+                rowIdSection
+                tagsDocumentationSection
+                parametersDocumentationSection
+                requestBodiesDocumentationSection
+                securityDocumentationSection
+            }
+            .padding(.top, 10)
+        } label: {
+            HStack(spacing: 8) {
+                Text("Endpoint info")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Text(endpoint.operationId)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .tint(.secondary)
+        .padding(model.tightVertical ? 10 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(ExplorerPalette.surfaceElevated)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(ExplorerPalette.groupedFieldStroke, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
     }
 
     private var failureModeSelection: Binding<String> {

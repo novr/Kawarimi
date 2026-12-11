@@ -18,6 +18,14 @@ enum NavigationLayoutLogic {
         )
     }
 
+    static func useCompactDetailHierarchy(horizontal: UserInterfaceSizeClass?, vertical: UserInterfaceSizeClass?) -> Bool {
+        DetailColumnLayoutCore.useCompactDetailHierarchy(
+            horizontalIsCompact: horizontal == .compact,
+            verticalIsCompact: vertical == .compact,
+            platformIsIOS: platformIsIOS
+        )
+    }
+
     private static var platformIsIOS: Bool {
         #if os(iOS)
         true

@@ -23,7 +23,9 @@ struct OverrideDetailColumnView: View {
     let onRemoveDisabledOverrides: () -> Void
     let pinnedNumberedResponseChip: Bool
     let onResponseChipSelected: (ResponseChip) -> Void
+    var onOpenJsonEditor: (() -> Void)? = nil
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var confirmResetEndpoint = false
@@ -61,6 +63,13 @@ struct OverrideDetailColumnView: View {
         #else
         false
         #endif
+    }
+
+    private var compactHierarchy: Bool {
+        NavigationLayoutLogic.useCompactDetailHierarchy(
+            horizontal: horizontalSizeClass,
+            vertical: verticalSizeClass
+        )
     }
 
     private var chipOptions: [ResponseChip] {
@@ -198,6 +207,16 @@ struct OverrideDetailColumnView: View {
         .sheet(isPresented: $addCustomResponsePresented) {
             addCustomResponseSheet
         }
+        #if os(iOS)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    detailFocus = nil
+                }
+            }
+        }
+        #endif
     }
 
     private var detailColumnHeaderModel: DetailColumnHeaderModel {
@@ -209,7 +228,9 @@ struct OverrideDetailColumnView: View {
             pinnedNumberedResponseChip: pinnedNumberedResponseChip,
             hasUnsavedChanges: hasUnsavedChanges,
             tightVertical: detailTightVertical,
+            compactHierarchy: compactHierarchy,
             showResponseBodyHeading: shouldShowResponseBodySection,
+            validationMessage: validationMessage,
             selectedResponseDocumentation: selectedResponseDocumentation,
             canRemoveCurrentMockRow: canRemoveCurrentMockRow,
             disabledOverridesCount: disabledOverridesCountForOperation,
@@ -222,7 +243,8 @@ struct OverrideDetailColumnView: View {
             onApplyChip: applyResponseChip,
             onDisableCurrentMock: onDisableCurrentMock,
             onRemoveDisabledOverrides: onRemoveDisabledOverrides,
-            onPresentAddCustom: presentAddCustomSheet
+            onPresentAddCustom: presentAddCustomSheet,
+            onOpenJsonEditor: onOpenJsonEditor
         )
     }
 
@@ -237,7 +259,7 @@ struct OverrideDetailColumnView: View {
 
     private var detailScrollStack: some View {
         DetailColumnScrollStack(
-            showResponseBody: shouldShowResponseBodySection,
+            showResponseBody: shouldShowResponseBodySection && !compactHierarchy,
             header: {
                 DetailColumnHeaderView(
                     model: detailColumnHeaderModel,
@@ -256,6 +278,7 @@ struct OverrideDetailColumnView: View {
             toolbar: {
                 DetailColumnBottomToolbarView(
                     tightVertical: detailTightVertical,
+                    showJsonTools: !compactHierarchy,
                     onValidate: onValidate,
                     onFormat: onFormat,
                     onSave: onSave,

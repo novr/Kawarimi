@@ -3,6 +3,8 @@ import KawarimiHengeCore
 
 struct DetailColumnBottomToolbarView: View {
     let tightVertical: Bool
+    var showJsonTools: Bool = true
+    var showReset: Bool = true
     let onValidate: () -> Void
     let onFormat: () -> Void
     let onSave: () -> Void
@@ -10,11 +12,15 @@ struct DetailColumnBottomToolbarView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            toolbarPlainButton(title: "Validate", systemImage: "checkmark.circle", action: onValidate)
-            toolbarPlainButton(title: "Format", systemImage: "text.alignleft", action: onFormat)
+            if showJsonTools {
+                toolbarPlainButton(title: "Validate", systemImage: "checkmark.circle", action: onValidate)
+                toolbarPlainButton(title: "Format", systemImage: "text.alignleft", action: onFormat)
+            }
             saveCapsuleButton
-            toolbarPlainButton(title: "Reset", systemImage: "arrow.counterclockwise", foreground: .red) {
-                confirmResetEndpoint = true
+            if showReset {
+                toolbarPlainButton(title: "Reset", systemImage: "arrow.counterclockwise", foreground: .red) {
+                    confirmResetEndpoint = true
+                }
             }
         }
         .frame(maxWidth: .infinity)

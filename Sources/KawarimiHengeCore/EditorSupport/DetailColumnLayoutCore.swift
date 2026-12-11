@@ -1,4 +1,5 @@
 import Foundation
+import KawarimiCore
 
 // Bottom actions stay in safeAreaInset; header and JSON editor split the remaining height.
 // Tall JSON scrolls inside the editor chrome (min height only); header scrolls in its own ScrollView.
@@ -6,8 +7,55 @@ import Foundation
 
 /// Detail column layout metrics (unit-tested on Linux CI; no SwiftUI).
 package enum DetailColumnLayoutCore {
+    package struct JsonPreview: Equatable, Sendable {
+        package let lineCount: Int
+        package let previewText: String
+        package let isEmpty: Bool
+    }
+
     package static let editorLineHeight: Double = 18
     package static let editorContentVerticalPadding: Double = 8
+
+    package static func useCompactDetailHierarchy(
+        horizontalIsCompact: Bool,
+        verticalIsCompact: Bool,
+        platformIsIOS: Bool
+    ) -> Bool {
+        platformIsIOS && (horizontalIsCompact || verticalIsCompact)
+    }
+
+    package static func optionsSummary(delayMs: Int?, failureMode: MockFailureMode?) -> String? {
+        var parts: [String] = []
+        if let delayMs {
+            parts.append("\(delayMs)ms")
+        }
+        if let failureMode {
+            switch failureMode {
+            case .hang:
+                parts.append("Hang")
+            case .connectionClose:
+                parts.append("Connection close")
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    package static func jsonPreview(body: String?, maxLines: Int = 4) -> JsonPreview {
+        let raw = body ?? ""
+        if raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return JsonPreview(lineCount: 0, previewText: "", isEmpty: true)
+        }
+        let lines = raw.split(separator: "\n", omittingEmptySubsequences: false)
+        let limit = max(1, maxLines)
+        let head = lines.prefix(limit).map(String.init).joined(separator: "\n")
+        let previewText = lines.count > limit ? head + "\n…" : head
+        return JsonPreview(lineCount: lines.count, previewText: previewText, isEmpty: false)
+    }
+
+    package static func jsonEditButtonTitle(lineCount: Int) -> String {
+        guard lineCount > 0 else { return "Edit JSON" }
+        return lineCount == 1 ? "Edit JSON (1 line)" : "Edit JSON (\(lineCount) lines)"
+    }
 
     package static func bottomToolbarHeight(tightVertical: Bool) -> Double {
         tightVertical ? 76 : 92

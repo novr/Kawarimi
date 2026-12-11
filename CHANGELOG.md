@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **KawarimiHenge:** on compact iOS, the endpoint detail screen puts response status and a JSON preview first, folds delay, failure, and endpoint metadata, and opens JSON editing on its own screen. macOS and regular-width iPad keep the existing split layout.
+
 ## [4.4.0] - 2026-12-01
 
 ### Added

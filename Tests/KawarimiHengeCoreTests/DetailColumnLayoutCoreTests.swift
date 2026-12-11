@@ -2,6 +2,7 @@
 // Automated tests here cover numeric metrics only; SwiftUI hierarchy regressions need manual checks.
 
 import Testing
+@testable import KawarimiCore
 @testable import KawarimiHengeCore
 
 @Test func detailColumnBottomToolbarHeightTightVsRegular() {
@@ -61,4 +62,36 @@ import Testing
     #expect(parts.count == 500)
     #expect(parts.first == "1")
     #expect(parts.last == "500")
+}
+
+@Test func detailColumnCompactDetailHierarchyOnlyOnIOSCompact() {
+    #expect(DetailColumnLayoutCore.useCompactDetailHierarchy(horizontalIsCompact: true, verticalIsCompact: false, platformIsIOS: true) == true)
+    #expect(DetailColumnLayoutCore.useCompactDetailHierarchy(horizontalIsCompact: false, verticalIsCompact: true, platformIsIOS: true) == true)
+    #expect(DetailColumnLayoutCore.useCompactDetailHierarchy(horizontalIsCompact: false, verticalIsCompact: false, platformIsIOS: true) == false)
+    #expect(DetailColumnLayoutCore.useCompactDetailHierarchy(horizontalIsCompact: true, verticalIsCompact: false, platformIsIOS: false) == false)
+}
+
+@Test func detailColumnOptionsSummaryFormatsConfiguredValues() {
+    #expect(DetailColumnLayoutCore.optionsSummary(delayMs: nil, failureMode: nil) == nil)
+    #expect(DetailColumnLayoutCore.optionsSummary(delayMs: 250, failureMode: nil) == "250ms")
+    #expect(DetailColumnLayoutCore.optionsSummary(delayMs: nil, failureMode: .hang) == "Hang")
+    #expect(DetailColumnLayoutCore.optionsSummary(delayMs: nil, failureMode: .connectionClose) == "Connection close")
+    #expect(DetailColumnLayoutCore.optionsSummary(delayMs: 500, failureMode: .hang) == "500ms · Hang")
+}
+
+@Test func detailColumnJsonPreviewHandlesEmptyShortAndLongBodies() {
+    #expect(DetailColumnLayoutCore.jsonPreview(body: nil) == .init(lineCount: 0, previewText: "", isEmpty: true))
+    #expect(DetailColumnLayoutCore.jsonPreview(body: "  \n ") == .init(lineCount: 0, previewText: "", isEmpty: true))
+
+    let short = "{\n  \"ok\": true\n}"
+    #expect(DetailColumnLayoutCore.jsonPreview(body: short, maxLines: 4) == .init(lineCount: 3, previewText: short, isEmpty: false))
+
+    let long = "1\n2\n3\n4\n5\n6"
+    #expect(DetailColumnLayoutCore.jsonPreview(body: long, maxLines: 4) == .init(lineCount: 6, previewText: "1\n2\n3\n4\n…", isEmpty: false))
+}
+
+@Test func detailColumnJsonEditButtonTitlePluralization() {
+    #expect(DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: 0) == "Edit JSON")
+    #expect(DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: 1) == "Edit JSON (1 line)")
+    #expect(DetailColumnLayoutCore.jsonEditButtonTitle(lineCount: 3) == "Edit JSON (3 lines)")
 }

@@ -7,6 +7,11 @@ private enum HengeTab: Hashable {
     case scenarios
 }
 
+private enum CompactRoute: Hashable {
+    case detail(EndpointRowKey)
+    case jsonEditor(EndpointRowKey)
+}
+
 /// Endpoint explorer and detail editor; list/spec inputs from the parent, draft state in ``OverrideEditorStore``.
 struct OverrideEditorView: View {
     private let serverURL: String
@@ -34,7 +39,7 @@ struct OverrideEditorView: View {
     @State private var activeTab: HengeTab = .endpoints
     @State private var confirmResetAll = false
     @State private var searchText = ""
-    @State private var compactPath: [EndpointRowKey] = []
+    @State private var compactPath: [CompactRoute] = []
     @State private var compactDoneUnsavedPresented = false
 
     private static let explorerHorizontalMargin: CGFloat = 20
@@ -132,8 +137,13 @@ struct OverrideEditorView: View {
                                 Button("Refresh", action: onRefresh)
                             }
                         }
-                        .navigationDestination(for: EndpointRowKey.self) { key in
-                            compactDetailDestination(for: key)
+                        .navigationDestination(for: CompactRoute.self) { route in
+                            switch route {
+                            case .detail(let key):
+                                compactDetailDestination(for: key)
+                            case .jsonEditor(let key):
+                                compactJsonEditorDestination(for: key)
+                            }
                         }
                 }
                 .onChange(of: compactPath) { _, newPath in
@@ -287,7 +297,7 @@ struct OverrideEditorView: View {
                     ForEach(filteredEndpointItems) { item in
                         Button {
                             store.applySelection(item.rowKey, pathPrefix: specPathPrefix, endpoints: endpoints, overrides: overrides)
-                            compactPath = [item.rowKey]
+                            compactPath = [.detail(item.rowKey)]
                         } label: {
                             EndpointRowView(
                                 item: item,
@@ -435,7 +445,7 @@ struct OverrideEditorView: View {
         errorMessage.wrappedValue = nil
         // Keep Scenarios tab; refresh detail (split) or push detail (compact).
         if updateCompactPath, let rowKey = store.selectedRowKey {
-            compactPath = [rowKey]
+            compactPath = [.detail(rowKey)]
         }
     }
 
@@ -539,7 +549,10 @@ struct OverrideEditorView: View {
                 onDisableCurrentMock: { Task { await disableCurrentMockRow(endpointItem: item) } },
                 onRemoveDisabledOverrides: { Task { await removeDisabledOverridesForOperation(endpointItem: item) } },
                 pinnedNumberedResponseChip: store.pinnedNumberedResponseChip(for: key),
-                onResponseChipSelected: syncPinnedNumberedResponseChip(afterSelecting:)
+                onResponseChipSelected: syncPinnedNumberedResponseChip(afterSelecting:),
+                onOpenJsonEditor: {
+                    compactPath.append(.jsonEditor(key))
+                }
             )
             .onAppear {
                 if store.detail?.endpointRowKey != key {
@@ -569,6 +582,35 @@ struct OverrideEditorView: View {
                 .onAppear {
                     store.applySelection(key, pathPrefix: specPathPrefix, endpoints: endpoints, overrides: overrides)
                 }
+                #if os(iOS)
+                .toolbar(.hidden, for: .tabBar)
+                #endif
+        }
+    }
+
+    @ViewBuilder
+    private func compactJsonEditorDestination(for key: EndpointRowKey) -> some View {
+        if let item = store.specItem(for: key, endpoints: endpoints) {
+            DetailColumnJsonEditorScreen(
+                mock: mockBinding(for: item),
+                validationMessage: store.detail?.validationMessage,
+                hasUnsavedChanges: store.hasUnsavedDraft(
+                    for: key,
+                    pathPrefix: specPathPrefix,
+                    endpoints: endpoints,
+                    overrides: overrides
+                ),
+                onValidate: { store.validateBody() },
+                onFormat: { store.formatBody() },
+                onSave: { Task { await applyWithBody(endpointItem: item) } }
+            )
+            .onAppear {
+                if store.detail?.endpointRowKey != key {
+                    store.applySelection(key, pathPrefix: specPathPrefix, endpoints: endpoints, overrides: overrides)
+                }
+            }
+        } else {
+            ContentUnavailableView("Unknown endpoint", systemImage: "questionmark.circle")
                 #if os(iOS)
                 .toolbar(.hidden, for: .tabBar)
                 #endif
