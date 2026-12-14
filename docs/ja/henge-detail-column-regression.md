@@ -6,9 +6,9 @@
 
 | 失敗例 | 合格条件 |
 |--------|----------|
-| 下部ツールバーが見えない | Validate / Format / Save / Reset が JSON エリアと同時に見える |
-| ヘッダーが潰れる／隠れる | operationId、tags、parameters（ある場合）、status チップが読める |
-| 長い JSON で UI が隠れる | ツールバーは固定、JSON エリアだけがスクロールする |
+| 下部ツールバーが見えない | レギュラー幅（macOS / iPad）: Validate / Format / Save / Reset が JSON エリアと同時に見える。コンパクト iOS: 詳細画面では Save / Reset、Response JSON 画面では Validate / Format / Save が常に見える |
+| ヘッダーが潰れる／隠れる | レギュラー幅: operationId、tags、parameters（ある場合）、status チップが読める。コンパクト iOS: Response Status と JSON プレビューが先頭に表示され、Options と Endpoint info が折りたたみを展開して読める |
+| 長い JSON で UI が隠れる | レギュラー幅: ツールバーは固定で JSON エリアだけがスクロールする。コンパクト iOS: Response JSON 画面でツールバー固定のままエディタ本文だけがスクロールする |
 
 数値レイアウトは `DetailColumnLayoutCoreTests`（#118）で担保。**Preview** は stateless レイアウトのみ。残りは以下の手動確認で補完する。
 
@@ -34,6 +34,7 @@ Preview で見ない項目: mock off、dirty/save error、チップ適用、shee
 | 任意 operation の長文 JSON | ツールバー固定、エディタ本文のみスクロール |
 | 保存済み行で Del | 1 回で一致する保存行をサーバーから削除できる（disable→再Del の 2 段階にならない） |
 | 行を残してオフ | 無効チップ + Save で JSON を保持したまま disabled 行として残る |
+| コンパクト iOS の詳細・JSON 画面 | Response Status と JSON プレビューが先頭に表示され、プレビューまたは `Edit JSON` タップで `Response JSON` 画面（Validate / Format / Save）へ遷移し、`Options` と `Endpoint info` の開閉ができる |
 
 ## 関連
 

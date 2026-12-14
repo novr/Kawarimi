@@ -10,7 +10,9 @@ struct DetailColumnHeaderModel {
     let pinnedNumberedResponseChip: Bool
     let hasUnsavedChanges: Bool
     let tightVertical: Bool
+    let compactHierarchy: Bool
     let showResponseBodyHeading: Bool
+    let validationMessage: String?
     let selectedResponseDocumentation: ResponseDocumentation?
     let canRemoveCurrentMockRow: Bool
     let disabledOverridesCount: Int
@@ -22,6 +24,7 @@ struct DetailColumnHeaderActions {
     let onDisableCurrentMock: () -> Void
     let onRemoveDisabledOverrides: () -> Void
     let onPresentAddCustom: () -> Void
+    let onOpenJsonEditor: (() -> Void)?
 }
 
 struct DetailColumnHeaderBindings {
