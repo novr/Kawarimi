@@ -63,6 +63,8 @@ handler.onGetGreeting = { input in
 
 `kawarimi.json` の手書きを避けたい場合、`MockOverride.json(...)` や `kawarimi-generator-config.yaml` の `generateTypedOverrides: true` で生成される `KawarimiSpec.Overrides` からコンパイル保証された `MockOverride` を組み立てられます。`KawarimiConfigStore(overrides:)` への直接投入と、`KawarimiConfig(overrides:).write(to:)` による `kawarimi.json` 書き出しの両方に対応します（[Henge](docs/ja/henge.md)）。
 
+`KawarimiScenarioBundle.sequence` / `build` は、その override から `kawarimi-scenarios.json` の case（`rowId` と endpoint）を作ります。`write(configURL:scenariosURL:)` で両ファイルを書き出せ、同じ値を `KawarimiConfigStore(overrides:scenarios:)` に渡せます。
+
 ## サンプルプロジェクト
 
 **DemoPackage**（SwiftPM + Vapor **DemoServer**）と **DemoApp**（SwiftUI）: [**Example/README_JA.md**](Example/README_JA.md) · [**Example/README.md**](Example/README.md)（構成、コマンド、スクリーンショット、セキュリティ注意）。

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiCore:** `KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from Swift (`sequence`, `build`, `combine`) with deterministic `rowId`s, matching endpoints, and idempotent `KawarimiScenariosFile.write(to:)` / `write(configURL:scenariosURL:)` ([#279](https://github.com/novr/Kawarimi/issues/279)).
+
 ## [5.3.0] - 2026-12-14
 
 ### Added

@@ -61,6 +61,8 @@ Configure **`handlerStubPolicy`** in `kawarimi-generator-config.yaml` ([Integrat
 
 To avoid untyped JSON edits in `kawarimi.json`, build overrides from Swift `Encodable` models with `MockOverride.json(...)` or enable `generateTypedOverrides: true` in `kawarimi-generator-config.yaml` for per-operation `KawarimiSpec.Overrides` helpers. Pass them directly to `KawarimiConfigStore(overrides:)` or export to `kawarimi.json` with `KawarimiConfig(overrides:).write(to:)` ([Henge](docs/henge.md)).
 
+`KawarimiScenarioBundle.sequence` / `build` turn those overrides into `kawarimi-scenarios.json` cases (`rowId` and endpoint come from the override). `write(configURL:scenariosURL:)` exports both files, and the same values can be passed to `KawarimiConfigStore(overrides:scenarios:)`.
+
 ## Example project
 
 **DemoPackage** (SwiftPM + Vapor **DemoServer**) and **DemoApp** (SwiftUI): [**Example/README.md**](Example/README.md) · [**Example/README_JA.md**](Example/README_JA.md) (layout, commands, screenshots, security notes).
