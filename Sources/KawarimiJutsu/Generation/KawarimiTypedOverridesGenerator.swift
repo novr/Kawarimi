@@ -26,6 +26,7 @@ enum KawarimiTypedOverridesGenerator {
                 let methodUpper = endpoint.method.rawValue.uppercased()
                 let methodExpr = httpMethodExpression(for: methodUpper)
                 let baseMethodName = (try? namingStrategy.swiftOperationMethodName(forOperationId: operationId)) ?? operationId
+                let cleanBaseMethodName = baseMethodName.trimmingCharacters(in: CharacterSet(charactersIn: "`"))
                 let opTypeName = (try? namingStrategy.swiftOperationTypeName(forOperationId: operationId)) ?? operationId
 
                 let sortedStatuses: [(Int, OpenAPI.Response)] = operation.responses.compactMap { key, ref in
@@ -36,7 +37,7 @@ enum KawarimiTypedOverridesGenerator {
 
                 for (statusCode, response) in sortedStatuses {
                     let suffix = OpenAPIStatusCodeNaming.methodSuffix(for: statusCode)
-                    let funcName = "\(baseMethodName)\(suffix)"
+                    let funcName = "\(cleanBaseMethodName)\(suffix)"
                     guard usedMethodNames.insert(funcName).inserted else {
                         warningCollector.add(
                             "[kawarimi] warning: skipped duplicate typed override method '\(funcName)' for \(operationId) status \(statusCode)"
@@ -205,7 +206,16 @@ enum KawarimiTypedOverridesGenerator {
             }
         case .boolean:
             baseType = "Bool"
-        case .object, .one, .any, .all:
+        case .object(_, let objectContext):
+            if !objectContext.properties.isEmpty,
+               isTopLevel,
+               let statusCase = OpenAPIStatusCodeNaming.swiftOutputCaseName(for: statusCode)
+            {
+                baseType = "Operations.\(operationTypeName).Output.\(statusCase).Body.jsonPayload"
+            } else {
+                baseType = nil
+            }
+        case .one, .any, .all:
             if isTopLevel, let statusCase = OpenAPIStatusCodeNaming.swiftOutputCaseName(for: statusCode) {
                 baseType = "Operations.\(operationTypeName).Output.\(statusCase).Body.jsonPayload"
             } else {

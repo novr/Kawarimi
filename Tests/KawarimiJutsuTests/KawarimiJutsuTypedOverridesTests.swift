@@ -207,3 +207,51 @@ private func loadDocumentFromYAML(_ yaml: String) throws -> OpenAPI.Document {
     #expect(spec.contains("public static func getBlobOk<Body: Encodable>("))
     #expect(collector.warnings.contains { $0.contains("getBlob") && $0.contains("generic Encodable") })
 }
+
+@Test func typedOverridesStripsKeywordBackticksAndFallsBackOnFreeFormInlineObject() throws {
+    let yaml = """
+    openapi: 3.1.0
+    info:
+      title: EdgeCases
+      version: 1.0.0
+    paths:
+      /default:
+        get:
+          operationId: default
+          responses:
+            '200':
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+      /freeform:
+        get:
+          operationId: getFreeForm
+          responses:
+            '200':
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties: true
+    """
+    let doc = try loadDocumentFromYAML(yaml)
+    let collector = KawarimiGenerationWarningCollector()
+    let spec = KawarimiJutsu.generateKawarimiSpecSource(
+        document: doc,
+        accessModifier: .public,
+        namingStrategy: .defensive,
+        generateTypedOverrides: true,
+        warningCollector: collector
+    )
+
+    #expect(spec.contains("public static func _defaultOk("))
+    #expect(!spec.contains("`"))
+    #expect(spec.contains("public static func getFreeFormOk<Body: Encodable>("))
+    #expect(collector.warnings.contains { $0.contains("getFreeForm") && $0.contains("generic Encodable") })
+}
