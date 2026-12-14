@@ -184,9 +184,70 @@ public struct KawarimiConfig: Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.overrides = try container.decodeIfPresent([MockOverride].self, forKey: .overrides) ?? []
     }
+
+    public func encodedJSONData() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(self)
+    }
+
+    @discardableResult
+    public func write(to url: URL) throws -> Bool {
+        let data = try encodedJSONData()
+        if let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? UInt64).flatMap({ Int(exactly: $0) }),
+           size == data.count,
+           let existing = try? Data(contentsOf: url),
+           existing == data {
+            return false
+        }
+        try data.write(to: url, options: .atomic)
+        return true
+    }
 }
 
 extension MockOverride {
+    /// Deterministic JSON encoder aligned with `swift-openapi-runtime` ISO 8601 dates.
+    public static func defaultJSONEncoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+
+    public static func json<Body: Encodable>(
+        name: String? = nil,
+        rowId: MockOverrideRowID? = nil,
+        path: String,
+        method: HTTPRequest.Method,
+        statusCode: Int,
+        body: Body,
+        encoder: JSONEncoder = defaultJSONEncoder(),
+        exampleId: String? = nil,
+        isEnabled: Bool = true,
+        contentType: String = "application/json",
+        delayMs: Int? = nil,
+        failureMode: MockFailureMode? = nil
+    ) throws -> MockOverride {
+        let data = try encoder.encode(body)
+        if data.count > maxBodyLength {
+            throw KawarimiConfigStoreError.bodyTooLong(actual: data.count, limit: maxBodyLength)
+        }
+        let bodyString = String(decoding: data, as: UTF8.self)
+        return MockOverride(
+            name: name,
+            rowId: rowId,
+            path: path,
+            method: method,
+            statusCode: statusCode,
+            exampleId: exampleId,
+            isEnabled: isEnabled,
+            body: bodyString,
+            contentType: contentType,
+            delayMs: delayMs,
+            failureMode: failureMode
+        )
+    }
+
     /// Deterministic ordering; first match wins when several overrides qualify.
     public static func sortedForOverrideTieBreak(_ hits: [MockOverride]) -> [MockOverride] {
         hits.sorted { overrideTieBreakKey($0) < overrideTieBreakKey($1) }

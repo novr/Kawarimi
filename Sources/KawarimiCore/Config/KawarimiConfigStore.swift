@@ -68,8 +68,13 @@ public actor KawarimiConfigStore {
         let scenariosPath: String
     }
 
-    /// Writes, reload, and file watch use these paths only for ``KawarimiConfigPersistence/disk``. ``reset()`` re-reads the config path in either mode.
-    private let files: Files
+    private enum Backing: Sendable {
+        case file(Files)
+        case inMemory(initialOverrides: [MockOverride], initialScenarios: [KawarimiScenario])
+    }
+
+    /// Writes, reload, and file watch use file paths only for ``KawarimiConfigPersistence/disk``. ``reset()`` re-reads the config path or restores initial overrides.
+    private let backing: Backing
     private let prefix: String
     private var cachedOverrides: [MockOverride]
     private var cachedScenarios: [KawarimiScenario]
@@ -77,6 +82,34 @@ public actor KawarimiConfigStore {
 
     public var pathPrefix: String { prefix }
     public nonisolated let persistence: KawarimiConfigPersistence
+
+    public init(
+        overrides: [MockOverride],
+        scenarios: [KawarimiScenario] = [],
+        pathPrefix: String = ""
+    ) throws {
+        let normalizedPrefix = KawarimiPath.joinPathPrefix(KawarimiPath.splitPathSegments(pathPrefix))
+        var prepared: [MockOverride] = []
+        prepared.reserveCapacity(overrides.count)
+        for override in overrides {
+            var normalized = Self.normalize(override, prefix: normalizedPrefix)
+            if let body = normalized.body, body.utf8.count > MockOverride.maxBodyLength {
+                throw KawarimiConfigStoreError.bodyTooLong(actual: body.utf8.count, limit: MockOverride.maxBodyLength)
+            }
+            if normalized.rowId == nil {
+                normalized.rowId = .generate()
+            }
+            prepared.append(normalized)
+        }
+        if !scenarios.isEmpty {
+            Self.logScenarioWarnings(scenarios: scenarios, overrides: prepared, scenariosPath: "<in-memory>")
+        }
+        self.backing = .inMemory(initialOverrides: prepared, initialScenarios: scenarios)
+        self.persistence = .memoryOnly
+        self.prefix = normalizedPrefix
+        self.cachedOverrides = prepared
+        self.cachedScenarios = scenarios
+    }
 
     public init(
         configPath: String,
@@ -113,7 +146,7 @@ public actor KawarimiConfigStore {
             throw KawarimiConfigStoreError.invalidScenariosPath(resolvedScenariosPath)
         }
         let absoluteScenariosPath = Self.absolutePath(from: resolvedScenariosPath)
-        self.files = Files(configPath: absolute, scenariosPath: absoluteScenariosPath)
+        self.backing = .file(Files(configPath: absolute, scenariosPath: absoluteScenariosPath))
         self.persistence = persistence
         self.prefix = KawarimiPath.joinPathPrefix(KawarimiPath.splitPathSegments(pathPrefix))
         let loadedOverrides: [MockOverride]
@@ -231,7 +264,7 @@ public actor KawarimiConfigStore {
     /// Returns ``KawarimiConfigReloadResult/unchanged`` when the decoded overrides match the in-memory cache.
     /// With ``KawarimiConfigPersistence/memoryOnly`` this is a no-op returning `.unchanged`, so unsaved edits are kept.
     public func reloadFromDisk() -> KawarimiConfigReloadResult {
-        guard persistence == .disk else { return .unchanged }
+        guard persistence == .disk, case .file(let files) = backing else { return .unchanged }
         let loaded = Self.loadOverridesFromDisk(at: files.configPath)
         let loadedScenarios = Self.loadScenariosFromDisk(at: files.scenariosPath)
         if loaded == cachedOverrides && loadedScenarios == cachedScenarios {
@@ -248,7 +281,7 @@ public actor KawarimiConfigStore {
     public func startFileWatchIfEnabled(
         policy: KawarimiConfigWatchPolicy = KawarimiConfigWatchPolicy.fromEnvironment()
     ) {
-        guard persistence == .disk, policy.isEnabled, fileWatchers.isEmpty else { return }
+        guard persistence == .disk, case .file(let files) = backing, policy.isEnabled, fileWatchers.isEmpty else { return }
         var paths = [files.configPath]
         if files.scenariosPath != files.configPath {
             paths.append(files.scenariosPath)
@@ -352,17 +385,27 @@ public actor KawarimiConfigStore {
     }
 
     /// With ``KawarimiConfigPersistence/disk``, drops every override and writes that empty list.
-    /// With ``KawarimiConfigPersistence/memoryOnly``, re-reads `kawarimi.json` and does not write. Scenarios stay as last loaded.
+    /// With ``KawarimiConfigPersistence/memoryOnly``, re-reads `kawarimi.json` (when file-backed) or restores initial overrides (when in-memory) and does not write.
     public func reset() throws {
-        if persistence == .memoryOnly {
-            cachedOverrides = try Self.requireConfigOverrides(at: files.configPath)
+        switch backing {
+        case .inMemory(let initialOverrides, _):
+            cachedOverrides = initialOverrides
             return
+        case .file(let files):
+            if persistence == .memoryOnly {
+                cachedOverrides = try Self.requireConfigOverrides(at: files.configPath)
+                return
+            }
+            cachedOverrides = []
+            try persist()
         }
-        cachedOverrides = []
-        try persist()
     }
 
     private func normalize(_ override: MockOverride) -> MockOverride {
+        Self.normalize(override, prefix: prefix)
+    }
+
+    private static func normalize(_ override: MockOverride, prefix: String) -> MockOverride {
         var result = override
         if !result.path.hasPrefix("/") {
             result.path = "/" + result.path
@@ -419,11 +462,9 @@ public actor KawarimiConfigStore {
     }
 
     private func persist() throws {
-        guard persistence == .disk else { return }
+        guard persistence == .disk, case .file(let files) = backing else { return }
         let config = KawarimiConfig(overrides: cachedOverrides)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(config)
+        let data = try config.encodedJSONData()
         let url = URL(fileURLWithPath: files.configPath, isDirectory: false)
         try data.write(to: url, options: .atomic)
     }

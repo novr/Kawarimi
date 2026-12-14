@@ -51,7 +51,11 @@ var targets: [Target] = [
     ),
     .testTarget(
         name: "DemoAPITests",
-        dependencies: ["DemoAPI"],
+        dependencies: [
+            "DemoAPI",
+            .product(name: "KawarimiCore", package: "Kawarimi"),
+            .product(name: "KawarimiStub", package: "Kawarimi"),
+        ],
         path: "Tests/DemoAPITests"
     ),
     .testTarget(

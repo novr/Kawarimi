@@ -157,7 +157,7 @@ In the **Swift target root** (same layout as [swift-openapi-generator](https://g
 
 **Exactly one** **`openapi-generator-config.yaml`** or **`.yml`** beside the OpenAPI document ([swift-openapi-generator configuration](https://github.com/apple/swift-openapi-generator#configuration)). Kawarimi reads **`namingStrategy`** and **`accessModifier`**; `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec` declarations and imports follow `accessModifier`.
 
-Optional **`kawarimi-generator-config.yaml`** (at most one): **`handlerStubPolicy`** (`throw` / `fatalError`), **`generateKawarimi`**, **`generateHandler`**, **`generateSpec`** (default **`true`**; at least one must stay enabled). Plugin: **`sourceFiles`**; CLI: directory of the spec path.
+Optional **`kawarimi-generator-config.yaml`** (at most one): **`handlerStubPolicy`** (`throw` / `fatalError`), **`generateKawarimi`**, **`generateHandler`**, **`generateSpec`** (default **`true`**; at least one must stay enabled), and **`generateTypedOverrides`** (default **`false`**; emits `KawarimiSpec.Overrides` when `generateSpec` is enabled and `Types.swift` is present). Plugin: **`sourceFiles`**; CLI: directory of the spec path.
 
 Regenerate **`KawarimiSpec.swift`** when using **`SpecEndpointProviding`** after upgrades. Endpoints expose optional OpenAPI **`tags`**, **`parameters`**, and **`requestBodies`** (`nil` when absent). Parameters merge path-item and operation lists (operation overrides); cookie and content-style parameters are omitted from generated spec. **`requestBodies`** covers **`application/json`** only (named `examples` when present, otherwise a synthesized default row); multipart, unresolved `$ref`, and non-JSON media types are omitted.
 

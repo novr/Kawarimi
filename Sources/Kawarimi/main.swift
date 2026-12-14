@@ -121,6 +121,8 @@ private enum KawarimiGenerator {
                 KawarimiJutsu.generateKawarimiSpecSource(
                     document: document,
                     accessModifier: generatorConfig.accessModifier,
+                    namingStrategy: generatorConfig.namingStrategy,
+                    generateTypedOverrides: generatorConfig.generateTypedOverrides,
                     warningCollector: warningCollector
                 ),
                 to: outputDir.appendingPathComponent("KawarimiSpec.swift")
