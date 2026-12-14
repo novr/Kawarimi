@@ -82,6 +82,27 @@ let store = try KawarimiConfigStore(
 try KawarimiConfig(overrides: [override]).write(to: configURL)
 ```
 
+### Swift シナリオビルダー
+
+`KawarimiScenarioBundle` は、その override から `kawarimi-scenarios.json` を組み立てます。`sequence` は配列順に `initial` と `next` を配線します（`kawarimiId` の重複はエラー）。`build` は各 step の `next` を残し、別 endpoint なら同じ `kawarimiId` を許容します。`rowId` を省略すると `(scenarioId, kawarimiId, method, path)` の SHA-256 UUID になり、再書き出しでもバイト列は一致します。`pathPrefix` は override と scenario endpoint の両方に付きます。
+
+```swift
+let bundle = try KawarimiScenarioBundle.sequence(
+    scenarioId: "greet",
+    steps: [
+        .init(kawarimiId: "success", override: casual),
+        .init(kawarimiId: "formal", override: formal),
+    ],
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+let store = try KawarimiConfigStore(
+    overrides: bundle.overrides,
+    scenarios: bundle.scenarios,
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+try bundle.write(configURL: configURL, scenariosURL: scenariosURL)
+```
+
 各 **`Endpoint.security`** はその operation の **effective** OpenAPI security です（operation で省略時はグローバル `security` を継承、`security: []` は認証なし）。`security` 配列の要素間は **OR**、各 `SecurityRequirement.schemes` 内は **AND** です。apiKey は `apiKeyName` / `apiKeyIn`、`http` は `httpScheme` / `bearerFormat`、openIdConnect は `openIdConnectURL`。OAuth2 の flow URL や scopes は載せません。`ScopedSecurityScheme.name` は components のキーです。
 
 各 **`Endpoint.requestBodies`**（あるとき）は OpenAPI 由来の対応 **`application/json`** 行の配列です（`required`、`contentType`、例の `body` 文字列、任意の `exampleId`（named `examples`）、任意の `description`）。対応する request body が無い operation では `nil`（multipart・未解決 `$ref`・非 JSON は生成時に省略）。
@@ -274,7 +295,7 @@ API 対応:
 
 ### シナリオオーケストレーション（`kawarimi-scenarios.json`）
 
-**複数ステップのフロー**では、レスポンス本文は既存の **`MockOverride`** 行を再利用します。シナリオ定義は **`kawarimi-scenarios.json`**（`kawarimi.json` とは別ファイル）。パスは init **`scenariosPath:`** または **`KAWARIMI_SCENARIOS_CONFIG`** で上書き。
+**複数ステップのフロー**では、レスポンス本文は既存の **`MockOverride`** 行を再利用します。シナリオ定義は **`kawarimi-scenarios.json`**（`kawarimi.json` とは別ファイル）。Swift では **`KawarimiScenarioBundle`**（[Swift シナリオビルダー](#swift-シナリオビルダー)）から組み立てるか、JSON を手書きします。パスは init **`scenariosPath:`** または **`KAWARIMI_SCENARIOS_CONFIG`** で上書き。
 
 `POST …/__kawarimi/reload` とファイル監視の reload は **`kawarimi.json` と `kawarimi-scenarios.json` の両方**を再読み込みします。**DemoServer** のファイル監視は（パスが異なるとき）**両ファイル**を監視します。
 

@@ -82,6 +82,27 @@ let store = try KawarimiConfigStore(
 try KawarimiConfig(overrides: [override]).write(to: configURL)
 ```
 
+### Swift scenario builder
+
+`KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from those overrides. `sequence` wires `initial` and `next` in array order (duplicate `kawarimiId` is an error). `build` keeps each step's `next` and allows the same `kawarimiId` on different endpoints. A missing `rowId` is a SHA-256 UUID of `(scenarioId, kawarimiId, method, path)`, so repeated exports stay byte-identical. `pathPrefix` is applied to both the override and the scenario endpoint.
+
+```swift
+let bundle = try KawarimiScenarioBundle.sequence(
+    scenarioId: "greet",
+    steps: [
+        .init(kawarimiId: "success", override: casual),
+        .init(kawarimiId: "formal", override: formal),
+    ],
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+let store = try KawarimiConfigStore(
+    overrides: bundle.overrides,
+    scenarios: bundle.scenarios,
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+try bundle.write(configURL: configURL, scenariosURL: scenariosURL)
+```
+
 Each **`Endpoint.security`** is the **effective** OpenAPI security for that operation (global `security` inherited when the operation omits it; `security: []` means none). The `security` array is a list of **OR** alternatives; each `SecurityRequirement.schemes` entry is an **AND** group. For apiKey schemes, use `SecurityScheme.apiKeyName` for the HTTP header/query/cookie name; for `http` use `httpScheme` / `bearerFormat`; for openIdConnect use `openIdConnectURL`. OAuth2 flow URLs and scopes are not emitted. `ScopedSecurityScheme.name` is the components key.
 
 Each **`Endpoint.requestBodies`** (when present) lists supported **`application/json`** request body rows from OpenAPI: `required`, `contentType`, example `body` text, optional `exampleId` (named `examples`), and optional `description`. `nil` when the operation has no supported request body (multipart, unresolved `$ref`, and non-JSON media types are omitted at generation time).
@@ -275,7 +296,7 @@ Omit the header or send whitespace-only to apply **no** narrowing.
 
 ### Scenario orchestration (`kawarimi-scenarios.json`)
 
-**Multi-step flows** reuse existing **`MockOverride`** rows for response bodies. Scenario definitions live in **`kawarimi-scenarios.json`** (separate from `kawarimi.json`). Override path with init **`scenariosPath:`** or **`KAWARIMI_SCENARIOS_CONFIG`**.
+**Multi-step flows** reuse existing **`MockOverride`** rows for response bodies. Scenario definitions live in **`kawarimi-scenarios.json`** (separate from `kawarimi.json`). Build them in Swift with **`KawarimiScenarioBundle`** (see [Swift scenario builder](#swift-scenario-builder)) or hand-author the JSON. Override path with init **`scenariosPath:`** or **`KAWARIMI_SCENARIOS_CONFIG`**.
 
 `POST …/__kawarimi/reload` and file watch reload **both** `kawarimi.json` and `kawarimi-scenarios.json`. **DemoServer** file watch monitors **both** paths (when they differ).
 
