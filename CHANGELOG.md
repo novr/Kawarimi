@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-14
+
 ### Added
 
 - **KawarimiCore:**
@@ -642,6 +644,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.3.0]: https://github.com/novr/Kawarimi/releases/tag/v5.3.0
 [5.2.0]: https://github.com/novr/Kawarimi/releases/tag/v5.2.0
 [5.1.0]: https://github.com/novr/Kawarimi/releases/tag/v5.1.0
 [5.0.0]: https://github.com/novr/Kawarimi/releases/tag/v5.0.0
