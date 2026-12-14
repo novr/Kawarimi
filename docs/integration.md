@@ -84,7 +84,7 @@ SwiftPM products:
 - **KawarimiJutsu** — generator API (CLI/tests; OpenAPIKit).
 - **KawarimiHenge** — SwiftUI admin — [henge.md](henge.md).
 - **KawarimiServer** — server dynamic mocks — [henge.md](henge.md).
-- **KawarimiClient** — client scenario orchestration middleware — [henge.md](henge.md).
+- **KawarimiClient** — client scenario orchestration (`KawarimiClientOrchestrationMiddleware`) and in-process override middleware (`KawarimiOverrideMiddleware`, unmatched requests call `next`) — [henge.md](henge.md#client-override-kawarimioverridemiddleware).
 - **KawarimiStub** — in-process client stub middleware (`KawarimiStubMiddleware`) — [henge.md](henge.md#client-stub-kawarimistubmiddleware).
 
 ### KawarimiValidate binary
@@ -117,7 +117,7 @@ Targets with **KawarimiSpec.swift** need **`KawarimiCore`** and **`HTTPTypes`** 
 ```swift
 dependencies: [
     .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.0.0"),
-    .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.0.0"),
+    .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
     .package(url: "https://github.com/apple/swift-http-types.git", from: "1.0.0"),
     .package(url: "https://github.com/novr/Kawarimi.git", from: "4.0.0"),
 ],
@@ -155,7 +155,7 @@ In the **Swift target root** (same layout as [swift-openapi-generator](https://g
 
 ## 3. Generator config (required)
 
-**Exactly one** **`openapi-generator-config.yaml`** or **`.yml`** beside the OpenAPI document ([swift-openapi-generator configuration](https://github.com/apple/swift-openapi-generator#configuration)). Kawarimi reads **`namingStrategy`** and **`accessModifier`**.
+**Exactly one** **`openapi-generator-config.yaml`** or **`.yml`** beside the OpenAPI document ([swift-openapi-generator configuration](https://github.com/apple/swift-openapi-generator#configuration)). Kawarimi reads **`namingStrategy`** and **`accessModifier`**; `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec` declarations and imports follow `accessModifier`.
 
 Optional **`kawarimi-generator-config.yaml`** (at most one): **`handlerStubPolicy`** (`throw` / `fatalError`), **`generateKawarimi`**, **`generateHandler`**, **`generateSpec`** (default **`true`**; at least one must stay enabled). Plugin: **`sourceFiles`**; CLI: directory of the spec path.
 

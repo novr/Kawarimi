@@ -1,13 +1,13 @@
 {
-  "originHash" : "f290cc2b901b2c471a9ed22a9f6de90192ae9a3ee9541db6ba74d0a78cc1703e",
+  "originHash" : "d5185e469b232780cf5983e50ccc68e9961d9435be66b91d2ad4270a09481c06",
   "pins" : [
     {
       "identity" : "openapikit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/mattpolzin/OpenAPIKit.git",
       "state" : {
-        "revision" : "343b2c1793058fcc53c1bd7e2907f8e3a4d640fb",
-        "version" : "3.9.0"
+        "revision" : "5b72eb9a6b23b1fec439d9a0bf38f115400421f9",
+        "version" : "6.4.0"
       }
     },
     {

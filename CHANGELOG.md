@@ -12,6 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **KawarimiHenge:** on compact iOS, the endpoint detail screen puts response status and a JSON preview first, folds delay, failure, and endpoint metadata, and opens JSON editing on its own screen. macOS and regular-width iPad keep the existing split layout.
 
+## [5.1.0] - 2026-12-10
+
+### Added
+
+- **KawarimiClient:** **`KawarimiOverrideMiddleware`** (`ClientMiddleware`) — serves matched scenario or enabled override responses in-process and forwards unmatched requests to `next` with `X-Kawarimi-*` / `X-Next-Kawarimi-*` control headers stripped (preserving other headers and the unread request body). Does not fall back to spec 2xx, `on` handlers, or `noStub`. Sharing the same in-process `KawarimiConfigStore` with **`KawarimiConfigView(store:spec:)`** applies unsaved Henge edits to the next request.
+
+## [5.0.0] - 2026-12-03
+
+### Breaking Changes
+
+- **Dependencies:** The minimum supported versions are now `swift-openapi-generator` 1.14.4 and OpenAPIKit 6.1.0.
+- **Generated access:** Kawarimi generation now follows the configured `accessModifier` for `Kawarimi`, `KawarimiHandler`, and `KawarimiSpec`. Consumers using `package` or `internal` must ensure that importing targets have the required access relationship.
+
+### Fixed
+
+- **OpenAPI media types:** Resolve `$ref` media types from `components.mediaTypes` when generating transport, handler, and spec mocks. An unresolved reference emits one warning naming the operation and media type location.
+
 ## [4.4.0] - 2026-12-01
 
 ### Added
@@ -615,6 +632,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.1.0]: https://github.com/novr/Kawarimi/releases/tag/v5.1.0
+[5.0.0]: https://github.com/novr/Kawarimi/releases/tag/v5.0.0
 [4.4.0]: https://github.com/novr/Kawarimi/releases/tag/v4.4.0
 [4.3.1]: https://github.com/novr/Kawarimi/releases/tag/v4.3.1
 [4.3.0]: https://github.com/novr/Kawarimi/releases/tag/v4.3.0

@@ -74,62 +74,73 @@ public struct KawarimiServerMiddleware: ServerMiddleware {
         let scenarios = await store.scenarios()
 
         let scenarioIdField = HTTPField.Name(KawarimiScenarioHeaders.scenarioId)!
-        if request.headerFields[scenarioIdField] != nil {
-            let kawarimiIdField = HTTPField.Name(KawarimiScenarioHeaders.kawarimiId)!
-            let resolution = KawarimiScenarioResolver.resolve(
-                scenarios: scenarios,
-                overrides: overrides,
-                responseMap: responseMap,
-                requestPath: requestPath,
-                method: request.method,
-                scenarioIdHeaderRaw: request.headerFields[scenarioIdField],
-                kawarimiIdHeaderRaw: request.headerFields[kawarimiIdField]
-            )
-            if case .matched(let resolved, let nextKawarimiId, let delayMs, let failureMode) = resolution {
-                let bodyText = await captureMockBodyPrefixIfRecording(body)
-                await recordHistory(
-                    request: request,
-                    receivedAt: receivedAt,
-                    bodyText: bodyText,
-                    operationID: operationID,
-                    action: .mock,
-                    responseStatusCode: failureMode == nil ? resolved.statusCode : nil
-                )
-                try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
-                var response = HTTPResponse(status: .init(code: resolved.statusCode))
-                applyContentType(&response, resolved.contentType)
-                if let nextKawarimiId {
-                    response.headerFields[HTTPField.Name(KawarimiScenarioHeaders.nextKawarimiId)!] = nextKawarimiId
-                }
-                applyProxyActionHeader(&response, action: KawarimiProxyHeaders.actionMock)
-                logProxy(action: KawarimiProxyHeaders.actionMock, path: requestPath, method: request.method)
-                return (response, mockBody(resolved))
-            }
-            if case .fallback(let reason) = resolution {
-                logScenarioFallback(reason: reason, requestPath: requestPath, method: request.method)
-            }
-        }
-
+        let kawarimiIdField = HTTPField.Name(KawarimiScenarioHeaders.kawarimiId)!
         let exampleIdField = HTTPField.Name(KawarimiMockRequestHeaders.exampleId)!
-        let exampleIdHeader = request.headerFields[exampleIdField]
-        let hits = MockOverrideRequestMatching.matchingEnabledOverrides(
-            in: overrides,
+        let resolution = KawarimiMockRequestResolver.resolve(
+            scenarios: scenarios,
+            overrides: overrides,
+            responseMap: responseMap,
             requestPath: requestPath,
             method: request.method,
             operationID: operationID,
             pathPrefix: pathPrefix,
-            exampleIdHeaderRaw: exampleIdHeader
+            scenarioIdHeaderRaw: request.headerFields[scenarioIdField],
+            kawarimiIdHeaderRaw: request.headerFields[kawarimiIdField],
+            exampleIdHeaderRaw: request.headerFields[exampleIdField]
         )
-        if hits.count > 1 {
-            let message =
-                "Multiple overrides match \(requestPath) \(request.method.rawValue): using first of \(hits.count)"
-#if canImport(OSLog)
-            kawarimiServerMiddlewareLog.warning("\(message, privacy: .public)")
-#else
-            StandardError.write("KawarimiServerMiddleware: \(message)")
-#endif
+
+        if let reason = resolution.scenarioFallbackReason {
+            logScenarioFallback(reason: reason, requestPath: requestPath, method: request.method)
         }
-        guard let override = hits.first else {
+
+        switch resolution.outcome {
+        case .scenario(let resolved, let nextKawarimiId, let delayMs, let failureMode):
+            let bodyText = await captureMockBodyPrefixIfRecording(body)
+            await recordHistory(
+                request: request,
+                receivedAt: receivedAt,
+                bodyText: bodyText,
+                operationID: operationID,
+                action: .mock,
+                responseStatusCode: failureMode == nil ? resolved.statusCode : nil
+            )
+            try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
+            var response = HTTPResponse(status: .init(code: resolved.statusCode))
+            applyContentType(&response, resolved.contentType)
+            if let nextKawarimiId {
+                response.headerFields[HTTPField.Name(KawarimiScenarioHeaders.nextKawarimiId)!] = nextKawarimiId
+            }
+            applyProxyActionHeader(&response, action: KawarimiProxyHeaders.actionMock)
+            logProxy(action: KawarimiProxyHeaders.actionMock, path: requestPath, method: request.method)
+            return (response, mockBody(resolved))
+
+        case .override(let resolved, let delayMs, let failureMode, let matchCount):
+            if matchCount > 1 {
+                let message =
+                    "Multiple overrides match \(requestPath) \(request.method.rawValue): using first of \(matchCount)"
+#if canImport(OSLog)
+                kawarimiServerMiddlewareLog.warning("\(message, privacy: .public)")
+#else
+                StandardError.write("KawarimiServerMiddleware: \(message)")
+#endif
+            }
+            let bodyText = await captureMockBodyPrefixIfRecording(body)
+            await recordHistory(
+                request: request,
+                receivedAt: receivedAt,
+                bodyText: bodyText,
+                operationID: operationID,
+                action: .mock,
+                responseStatusCode: failureMode == nil ? resolved.statusCode : nil
+            )
+            try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
+            var response = HTTPResponse(status: .init(code: resolved.statusCode))
+            applyContentType(&response, resolved.contentType)
+            applyProxyActionHeader(&response, action: KawarimiProxyHeaders.actionMock)
+            logProxy(action: KawarimiProxyHeaders.actionMock, path: requestPath, method: request.method)
+            return (response, mockBody(resolved))
+
+        case .miss:
             if let forwarder {
                 logProxy(action: KawarimiProxyHeaders.actionForward, path: requestPath, method: request.method)
                 return try await forwardOrPassthrough(
@@ -158,27 +169,6 @@ public struct KawarimiServerMiddleware: ServerMiddleware {
                 try await next(request, bodyToSend, metadata)
             }
         }
-
-        let resolved = KawarimiDynamicMockResponseResolver.resolve(
-            override: override,
-            responseMap: responseMap,
-            methodUppercased: request.method.rawValue.uppercased()
-        )
-        let bodyText = await captureMockBodyPrefixIfRecording(body)
-        await recordHistory(
-            request: request,
-            receivedAt: receivedAt,
-            bodyText: bodyText,
-            operationID: operationID,
-            action: .mock,
-            responseStatusCode: override.failureMode == nil ? resolved.statusCode : nil
-        )
-        try await applyMockTiming(failureMode: override.failureMode, delayMs: override.delayMs)
-        var response = HTTPResponse(status: .init(code: resolved.statusCode))
-        applyContentType(&response, resolved.contentType)
-        applyProxyActionHeader(&response, action: KawarimiProxyHeaders.actionMock)
-        logProxy(action: KawarimiProxyHeaders.actionMock, path: requestPath, method: request.method)
-        return (response, mockBody(resolved))
     }
 
     private func forwardOrPassthrough(

@@ -15,4 +15,13 @@ public enum KawarimiRequestPath {
         }
         return path
     }
+
+    /// Joins `baseURL.path` with a client-relative request path so persisted server paths match.
+    package static func serverRequestPath(baseURL: URL, requestPath: String?) -> String {
+        let relative = pathOnly(requestPath)
+        let basePath = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
+        let trimmedBase = basePath.hasSuffix("/") ? String(basePath.dropLast()) : basePath
+        if trimmedBase.isEmpty { return relative }
+        return relative == "/" ? trimmedBase : trimmedBase + relative
+    }
 }

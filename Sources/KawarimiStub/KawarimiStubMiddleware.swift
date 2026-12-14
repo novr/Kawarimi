@@ -78,43 +78,34 @@ public struct KawarimiStubMiddleware: ClientMiddleware {
         let scenarios = await store.scenarios()
 
         let scenarioIdField = HTTPField.Name(KawarimiScenarioHeaders.scenarioId)!
-        if request.headerFields[scenarioIdField] != nil {
-            let kawarimiIdField = HTTPField.Name(KawarimiScenarioHeaders.kawarimiId)!
-            let resolution = KawarimiScenarioResolver.resolve(
-                scenarios: scenarios,
-                overrides: overrides,
-                responseMap: responseMap,
-                requestPath: requestPath,
-                method: request.method,
-                scenarioIdHeaderRaw: request.headerFields[scenarioIdField],
-                kawarimiIdHeaderRaw: request.headerFields[kawarimiIdField]
-            )
-            if case .matched(let resolved, let nextKawarimiId, let delayMs, let failureMode) = resolution {
-                try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
-                var (response, responseBody) = makeResponse(resolved)
-                if let nextKawarimiId {
-                    response.headerFields[HTTPField.Name(KawarimiScenarioHeaders.nextKawarimiId)!] = nextKawarimiId
-                }
-                return (response, responseBody)
-            }
-        }
-
+        let kawarimiIdField = HTTPField.Name(KawarimiScenarioHeaders.kawarimiId)!
         let exampleIdField = HTTPField.Name(KawarimiMockRequestHeaders.exampleId)!
-        if let override = MockOverrideRequestMatching.primaryEnabledOverride(
-            in: overrides,
+        let resolution = KawarimiMockRequestResolver.resolve(
+            scenarios: scenarios,
+            overrides: overrides,
+            responseMap: responseMap,
             requestPath: requestPath,
             method: request.method,
             operationID: operationID,
             pathPrefix: pathPrefix,
+            scenarioIdHeaderRaw: request.headerFields[scenarioIdField],
+            kawarimiIdHeaderRaw: request.headerFields[kawarimiIdField],
             exampleIdHeaderRaw: request.headerFields[exampleIdField]
-        ) {
-            let resolved = KawarimiDynamicMockResponseResolver.resolve(
-                override: override,
-                responseMap: responseMap,
-                methodUppercased: request.method.rawValue.uppercased()
-            )
-            try await applyMockTiming(failureMode: override.failureMode, delayMs: override.delayMs)
+        )
+
+        switch resolution.outcome {
+        case .scenario(let resolved, let nextKawarimiId, let delayMs, let failureMode):
+            try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
+            var (response, responseBody) = makeResponse(resolved)
+            if let nextKawarimiId {
+                response.headerFields[HTTPField.Name(KawarimiScenarioHeaders.nextKawarimiId)!] = nextKawarimiId
+            }
+            return (response, responseBody)
+        case .override(let resolved, let delayMs, let failureMode, _):
+            try await applyMockTiming(failureMode: failureMode, delayMs: delayMs)
             return makeResponse(resolved)
+        case .miss:
+            break
         }
 
         if let handler = handlersByOperationID[operationID] {
@@ -128,11 +119,7 @@ public struct KawarimiStubMiddleware: ClientMiddleware {
     }
 
     static func serverRequestPath(baseURL: URL, requestPath: String?) -> String {
-        let relative = KawarimiRequestPath.pathOnly(requestPath)
-        let basePath = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
-        let trimmedBase = basePath.hasSuffix("/") ? String(basePath.dropLast()) : basePath
-        if trimmedBase.isEmpty { return relative }
-        return relative == "/" ? trimmedBase : trimmedBase + relative
+        KawarimiRequestPath.serverRequestPath(baseURL: baseURL, requestPath: requestPath)
     }
 
     static func defaultSuccessResponse(_ responses: [any SpecMockResponseProviding]) -> KawarimiDynamicMockResponse? {

@@ -6,7 +6,7 @@ OpenAPI から **Kawarimi**（`ClientTransport` モック）・**KawarimiHandler
 
 Types / Client / Server は [swift-openapi-generator](https://github.com/apple/swift-openapi-generator) の公式プラグインで生成する。
 
-同じターゲットで **OpenAPIGenerator** と **KawarimiPlugin** を併用する。対応: `swift-openapi-generator 1.0.0+`。
+同じターゲットで **OpenAPIGenerator** と **KawarimiPlugin** を併用する。対応: `swift-openapi-generator 1.14.4+`、OpenAPIKit `6.1.0+`。
 
 API ターゲットには **`openapi.yaml` / `openapi.yml` / `openapi.json` のいずれか 1 本**と、**`openapi-generator-config.yaml` / `openapi-generator-config.yml` のいずれか 1 本**を置く（OpenAPIGenerator と同じ。それぞれ複数不可）。
 
@@ -33,7 +33,7 @@ Kawarimi（モック）は `Client` に transport として渡す。生成コー
 | **KawarimiValidate** | ランタイムでは warning のみの構造問題を、マージ前に CI で落とす — macOS: `brew install novr/taps/kawarimi-validate` |
 | **KawarimiCore** | 共有モデル、`KawarimiConfigStore`、`KawarimiAPIClient`、シナリオ resolver |
 | **KawarimiServer** | Henge UI に依存しないサーバ側動的モック |
-| **KawarimiClient** | 生成 OpenAPI クライアントのシナリオヘッダー state |
+| **KawarimiClient** | 生成 OpenAPI クライアント向けシナリオヘッダー state（`KawarimiClientOrchestrationMiddleware`）と、未マッチを `next` するインプロセス override middleware（`KawarimiOverrideMiddleware`） |
 | **KawarimiStub** | 生成 OpenAPI クライアント向けインプロセス Stub middleware（ネットワークなし） |
 | **KawarimiHenge** | SwiftUI 管理 UI（macOS） |
 

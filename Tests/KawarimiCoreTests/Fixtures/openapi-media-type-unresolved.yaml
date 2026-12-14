@@ -1,0 +1,15 @@
+openapi: 3.2.0
+info:
+  title: Unresolved media type reference fixture
+  version: 1.0.0
+paths:
+  /missing:
+    get:
+      operationId: getMissing
+      responses:
+        "200":
+          description: A response with an unresolved media type reference
+          content:
+            application/json:
+              $ref: "#/components/mediaTypes/Missing"
+components: {}
