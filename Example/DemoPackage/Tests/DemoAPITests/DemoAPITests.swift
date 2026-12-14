@@ -176,6 +176,20 @@ import Testing
     #expect(written.scenariosWritten)
     #expect(!rewritten.configWritten)
     #expect(!rewritten.scenariosWritten)
+    #expect(
+        KawarimiScenarioFileValidation.validate(
+            configPath: configURL.path,
+            scenariosPath: scenariosURL.path,
+            requireScenariosFile: true
+        ) == .success
+    )
+    let reloaded = try KawarimiConfigStore(
+        configURL: configURL,
+        pathPrefix: KawarimiSpec.meta.apiPathPrefix,
+        scenariosURL: scenariosURL,
+        persistence: .memoryOnly
+    )
+    #expect(await reloaded.scenarios().count == 1)
 }
 
 private func greetingMessage(_ output: Operations.getGreeting.Output) throws -> String {

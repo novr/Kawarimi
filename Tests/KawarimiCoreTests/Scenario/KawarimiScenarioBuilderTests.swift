@@ -208,6 +208,46 @@ struct KawarimiScenarioBuilderTests {
         let scenarios = try JSONDecoder().decode(KawarimiScenariosFile.self, from: Data(contentsOf: scenariosURL))
         #expect(scenarios.scenarios[0].initial == "success")
         #expect(scenarios.scenarios[0].cases[0].endpoint.path == "/api/greet")
+        #expect(
+            KawarimiScenarioFileValidation.validate(
+                configPath: configURL.path,
+                scenariosPath: scenariosURL.path,
+                requireScenariosFile: true
+            ) == .success
+        )
+
+        let updatedScenarios = KawarimiScenariosFile(scenarios: [])
+        #expect(try updatedScenarios.write(to: scenariosURL) == true)
+        #expect(try updatedScenarios.write(to: scenariosURL) == false)
+    }
+
+    @Test func trimsWhitespaceAndMatchesMultiBlockSHA256Vector() throws {
+        let trimmed = try KawarimiScenarioBundle.build(
+            scenarioId: " greet ",
+            initial: " success ",
+            steps: [
+                .init(kawarimiId: " success ", override: override(path: " /greet?x=1 "), next: " formal "),
+                .init(kawarimiId: " formal ", override: override(path: "/api/greet")),
+            ],
+            pathPrefix: " /api "
+        )
+        #expect(trimmed.scenarios[0].scenarioId == "greet")
+        #expect(trimmed.scenarios[0].initial == "success")
+        #expect(trimmed.scenarios[0].cases[0].next == "formal")
+        #expect(trimmed.overrides[0].path == "/api/greet")
+        #expect(trimmed.scenarios[0].cases[0].endpoint == KawarimiScenarioEndpoint(method: .get, path: "/api/greet"))
+
+        let multiBlock = try KawarimiScenarioBundle.sequence(
+            scenarioId: "very_long_scenario_identifier_for_multiblock_sha256_check",
+            steps: [
+                .init(
+                    kawarimiId: "step_one_with_long_name",
+                    override: override(path: "/v1/organizations/acme/projects/kawarimi/items", method: .post)
+                ),
+            ],
+            pathPrefix: "/api"
+        )
+        #expect(multiBlock.overrides[0].rowId?.rawValue == "7998804c-1747-5fe3-81e2-3df0bf110db7")
     }
 
     private func override(

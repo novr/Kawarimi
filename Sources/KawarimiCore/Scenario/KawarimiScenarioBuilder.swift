@@ -1,7 +1,7 @@
 import Foundation
 import HTTPTypes
 
-public struct KawarimiScenarioStep: Sendable {
+public struct KawarimiScenarioStep: Sendable, Equatable {
     public var kawarimiId: String
     public var override: MockOverride
     public var next: String?
@@ -22,7 +22,7 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
         self.scenarios = scenarios
     }
 
-    /// Wires `initial` to the first step and `next` to the following step. Duplicate `kawarimiId` values are rejected.
+    /// Wires `initial` to the first step and `next` to the following step (`step.next` is ignored). Duplicate `kawarimiId` values are rejected.
     public static func sequence(
         scenarioId: String,
         steps: [KawarimiScenarioStep],
@@ -86,12 +86,13 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
             } else {
                 nextId = nil
             }
-            let caseKey = "\(step.kawarimiId)|\(step.override.method.rawValue)|\(step.override.path)"
+            let method = step.override.method.rawValue.uppercased()
+            let caseKey = "\(step.kawarimiId)|\(method)|\(step.override.path)"
             if !caseKeys.insert(caseKey).inserted {
                 throw KawarimiScenarioBuilderError.duplicateCase(
                     scenarioId: prepared.scenarioId,
                     kawarimiId: step.kawarimiId,
-                    method: step.override.method.rawValue,
+                    method: method,
                     path: step.override.path
                 )
             }
@@ -282,12 +283,9 @@ private func normalizedOverride(_ override: MockOverride, pathPrefix: String) ->
 }
 
 private func alignedScenarioPath(_ raw: String, pathPrefix: String) -> String {
-    let pathOnly = KawarimiRequestPath.pathOnly(raw)
-    let prefix = KawarimiPath.joinPathPrefix(KawarimiPath.splitPathSegments(pathPrefix))
-    if prefix.isEmpty || pathOnly == prefix || pathOnly.hasPrefix(prefix + "/") {
-        return pathOnly
-    }
-    return prefix + (pathOnly == "/" ? "" : pathOnly)
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let pathOnly = KawarimiRequestPath.pathOnly(trimmed)
+    return KawarimiPath.aligned(path: pathOnly, pathPrefix: pathPrefix)
 }
 
 /// SHA-256 name hash. CryptoKit is unavailable on Linux, and `Swift.Hasher` is seeded per process.
