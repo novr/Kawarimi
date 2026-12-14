@@ -157,7 +157,7 @@ targets: [
 
 OpenAPI と同じディレクトリに **`openapi-generator-config.yaml`** または **`.yml` を 1 つ**（[設定](https://github.com/apple/swift-openapi-generator#configuration)）。Kawarimi は **`namingStrategy`** と **`accessModifier`** を読み、`Kawarimi` / `KawarimiHandler` / `KawarimiSpec` の宣言と import は `accessModifier` に従う。
 
-任意の **`kawarimi-generator-config.yaml`**（高々 1 本）: **`handlerStubPolicy`**、`generateKawarimi` / `generateHandler` / `generateSpec`（省略時 `true`、いずれか 1 つは必須）。プラグインは **`sourceFiles`**、CLI は仕様パスのディレクトリ。
+任意の **`kawarimi-generator-config.yaml`**（高々 1 本）: **`handlerStubPolicy`**、`generateKawarimi` / `generateHandler` / `generateSpec`（省略時 `true`、いずれか 1 つは必須）、**`generateTypedOverrides`**（省略時 `false`、`generateSpec: true` かつ `Types.swift` 併用時に `KawarimiSpec.Overrides` を生成）。プラグインは **`sourceFiles`**、CLI は仕様パスのディレクトリ。
 
 **`SpecEndpointProviding`** 利用時はアップグレード後に **`KawarimiSpec.swift` を再生成**。エンドポイントの **`tags`**、**`parameters`**、**`requestBodies`** は OpenAPI どおり（無いとき `nil`）。parameters は path-item と operation をマージ（operation 優先）。cookie と content 形式の parameter は生成 spec に含めません。**`requestBodies`** は **`application/json`** のみ（named `examples` があれば全件、なければ合成デフォルト 1 行）。multipart・未解決 `$ref`・非 JSON は含めません。
 

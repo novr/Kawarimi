@@ -60,6 +60,26 @@ KawarimiSpec.meta             // title, version, serverURL
 KawarimiSpec.securitySchemes  // components.securitySchemes catalog (nil when empty)
 KawarimiSpec.endpoints        // operations; each may include effective security
 KawarimiSpec.responseMap      // "METHOD:/path" → [statusCode: [exampleId: (body, contentType)]]
+KawarimiSpec.Overrides        // emitted only when generateTypedOverrides: true in kawarimi-generator-config.yaml
+```
+
+### Compile-time typed overrides (in-memory store & `kawarimi.json` export)
+
+Instead of hand-editing raw JSON strings in `kawarimi.json`, build type-checked overrides in Swift with `MockOverride.json(...)` or the opt-in `KawarimiSpec.Overrides` helpers (`generateTypedOverrides: true`):
+
+```swift
+let override = try KawarimiSpec.Overrides.getGreetingOk(
+    body: .init(message: "Typed Swift Override")
+)
+
+// 1. Inject directly into a file-less in-memory store (Stub / Server / tests)
+let store = try KawarimiConfigStore(
+    overrides: [override],
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+
+// 2. Idempotently export to kawarimi.json (for Henge / DemoServer)
+try KawarimiConfig(overrides: [override]).write(to: configURL)
 ```
 
 Each **`Endpoint.security`** is the **effective** OpenAPI security for that operation (global `security` inherited when the operation omits it; `security: []` means none). The `security` array is a list of **OR** alternatives; each `SecurityRequirement.schemes` entry is an **AND** group. For apiKey schemes, use `SecurityScheme.apiKeyName` for the HTTP header/query/cookie name; for `http` use `httpScheme` / `bearerFormat`; for openIdConnect use `openIdConnectURL`. OAuth2 flow URLs and scopes are not emitted. `ScopedSecurityScheme.name` is the components key.

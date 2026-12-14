@@ -7,24 +7,28 @@ public struct KawarimiGeneratorConfigFile: Equatable, Sendable {
     public var generateKawarimi: Bool
     public var generateHandler: Bool
     public var generateSpec: Bool
+    public var generateTypedOverrides: Bool
 
     public static let defaults = KawarimiGeneratorConfigFile(
         handlerStubPolicyRaw: nil,
         generateKawarimi: true,
         generateHandler: true,
-        generateSpec: true
+        generateSpec: true,
+        generateTypedOverrides: false
     )
 
     public init(
         handlerStubPolicyRaw: String? = nil,
         generateKawarimi: Bool = true,
         generateHandler: Bool = true,
-        generateSpec: Bool = true
+        generateSpec: Bool = true,
+        generateTypedOverrides: Bool = false
     ) {
         self.handlerStubPolicyRaw = handlerStubPolicyRaw
         self.generateKawarimi = generateKawarimi
         self.generateHandler = generateHandler
         self.generateSpec = generateSpec
+        self.generateTypedOverrides = generateTypedOverrides
     }
 
     public var outputOptions: KawarimiGeneratorOutputOptions {
@@ -83,6 +87,7 @@ public enum KawarimiGeneratorConfigFileYAML {
             var generateKawarimi: Bool?
             var generateHandler: Bool?
             var generateSpec: Bool?
+            var generateTypedOverrides: Bool?
         }
         do {
             let slice = try YAMLDecoder().decode(Slice.self, from: text)
@@ -92,7 +97,8 @@ public enum KawarimiGeneratorConfigFileYAML {
                 handlerStubPolicyRaw: policyRaw,
                 generateKawarimi: slice.generateKawarimi ?? true,
                 generateHandler: slice.generateHandler ?? true,
-                generateSpec: slice.generateSpec ?? true
+                generateSpec: slice.generateSpec ?? true,
+                generateTypedOverrides: slice.generateTypedOverrides ?? false
             )
             try file.validateAtLeastOneOutputEnabled(configPath: url.path)
             return file

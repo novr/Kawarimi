@@ -60,6 +60,26 @@ KawarimiSpec.meta             // title, version, serverURL
 KawarimiSpec.securitySchemes  // components.securitySchemes のカタログ（空なら nil）
 KawarimiSpec.endpoints        // 各 operation（effective security を含む場合あり）
 KawarimiSpec.responseMap      // "METHOD:/path" → [statusCode: [exampleId: (body, contentType)]]
+KawarimiSpec.Overrides        // kawarimi-generator-config.yaml で generateTypedOverrides: true 時のみ生成
+```
+
+### 型保証されたオーバーライドの投入（Swift コード / `kawarimi.json` 書き出し）
+
+`kawarimi.json` を手書きする代わりに、Swift コードから `MockOverride.json(...)` や（`generateTypedOverrides: true` 時に生成される）`KawarimiSpec.Overrides` を使ってコンパイル保証されたダミーデータを組み立てられます。
+
+```swift
+let override = try KawarimiSpec.Overrides.getGreetingOk(
+    body: .init(message: "Typed Swift Override")
+)
+
+// 1. ファイル不要でインメモリ投入（Stub / Server / テスト）
+let store = try KawarimiConfigStore(
+    overrides: [override],
+    pathPrefix: KawarimiSpec.meta.apiPathPrefix
+)
+
+// 2. kawarimi.json へ冪等に書き出し（Henge / DemoServer で利用）
+try KawarimiConfig(overrides: [override]).write(to: configURL)
 ```
 
 各 **`Endpoint.security`** はその operation の **effective** OpenAPI security です（operation で省略時はグローバル `security` を継承、`security: []` は認証なし）。`security` 配列の要素間は **OR**、各 `SecurityRequirement.schemes` 内は **AND** です。apiKey は `apiKeyName` / `apiKeyIn`、`http` は `httpScheme` / `bearerFormat`、openIdConnect は `openIdConnectURL`。OAuth2 の flow URL や scopes は載せません。`ScopedSecurityScheme.name` は components のキーです。

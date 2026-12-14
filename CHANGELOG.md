@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiCore:**
+  - `MockOverride.json(path:method:statusCode:body:encoder:...)` and `MockOverride.defaultJSONEncoder()` to build overrides from `Encodable` types with deterministic sorted-key ISO 8601 JSON encoding and `maxBodyLength` validation.
+  - `KawarimiConfigStore(overrides:scenarios:pathPrefix:)` for file-less in-memory override injection (normalizes paths/row IDs and restores initial overrides on `reset()`).
+  - `KawarimiConfig.encodedJSONData()` and idempotent `KawarimiConfig.write(to:)` for exporting Swift-defined overrides to `kawarimi.json`.
+- **KawarimiJutsu / KawarimiPlugin:** opt-in `generateTypedOverrides: true` in `kawarimi-generator-config.yaml` (default `false`) to emit `KawarimiSpec.Overrides` with per-operation, per-status typed override builders (`Components.Schemas.*` / `Operations.*.Output.*.Body.jsonPayload`, empty-body methods, and safe fallbacks with warnings).
+
 ## [5.2.0] - 2026-12-14
 
 ### Changed

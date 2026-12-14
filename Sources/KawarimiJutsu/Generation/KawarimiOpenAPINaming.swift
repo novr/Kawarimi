@@ -52,6 +52,7 @@ public struct KawarimiGeneratorConfigYAML: Equatable, Sendable {
     public var generateKawarimi: Bool
     public var generateHandler: Bool
     public var generateSpec: Bool
+    public var generateTypedOverrides: Bool
 
     public static let defaults = KawarimiGeneratorConfigYAML(
         namingStrategy: .defensive,
@@ -59,7 +60,8 @@ public struct KawarimiGeneratorConfigYAML: Equatable, Sendable {
         handlerStubPolicy: .throw,
         generateKawarimi: true,
         generateHandler: true,
-        generateSpec: true
+        generateSpec: true,
+        generateTypedOverrides: false
     )
 
     public init(
@@ -68,7 +70,8 @@ public struct KawarimiGeneratorConfigYAML: Equatable, Sendable {
         handlerStubPolicy: KawarimiHandlerStubPolicy = Self.defaults.handlerStubPolicy,
         generateKawarimi: Bool = Self.defaults.generateKawarimi,
         generateHandler: Bool = Self.defaults.generateHandler,
-        generateSpec: Bool = Self.defaults.generateSpec
+        generateSpec: Bool = Self.defaults.generateSpec,
+        generateTypedOverrides: Bool = Self.defaults.generateTypedOverrides
     ) {
         self.namingStrategy = namingStrategy
         self.accessModifier = accessModifier
@@ -76,6 +79,7 @@ public struct KawarimiGeneratorConfigYAML: Equatable, Sendable {
         self.generateKawarimi = generateKawarimi
         self.generateHandler = generateHandler
         self.generateSpec = generateSpec
+        self.generateTypedOverrides = generateTypedOverrides
     }
 
     public func applyingKawarimiGeneratorFile(_ file: KawarimiGeneratorConfigFile?) -> KawarimiGeneratorConfigYAML {
@@ -86,7 +90,8 @@ public struct KawarimiGeneratorConfigYAML: Equatable, Sendable {
             handlerStubPolicy: handlerStubPolicy,
             generateKawarimi: file.generateKawarimi,
             generateHandler: file.generateHandler,
-            generateSpec: file.generateSpec
+            generateSpec: file.generateSpec,
+            generateTypedOverrides: file.generateTypedOverrides
         )
     }
 

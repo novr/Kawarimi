@@ -59,6 +59,10 @@ handler.onGetGreeting = { input in
 デフォルトのスタブ本文は、スキーマから **`.json(...)` のリテラル式**が書けるときはそれを優先し、難しい場合は **`Kawarimi` トランスポートモックと同じ合成 JSON を `JSONDecoder` でデコード**する（[モック JSON の決め方](docs/ja/mock-json.md) の「KawarimiHandler のデフォルトスタブ」）。
 **`handlerStubPolicy`** は `kawarimi-generator-config.yaml` で指定（[導入・統合](docs/ja/integration.md)）。
 
+## 型保証されたオーバーライド投入
+
+`kawarimi.json` の手書きを避けたい場合、`MockOverride.json(...)` や `kawarimi-generator-config.yaml` の `generateTypedOverrides: true` で生成される `KawarimiSpec.Overrides` からコンパイル保証された `MockOverride` を組み立てられます。`KawarimiConfigStore(overrides:)` への直接投入と、`KawarimiConfig(overrides:).write(to:)` による `kawarimi.json` 書き出しの両方に対応します（[Henge](docs/ja/henge.md)）。
+
 ## サンプルプロジェクト
 
 **DemoPackage**（SwiftPM + Vapor **DemoServer**）と **DemoApp**（SwiftUI）: [**Example/README_JA.md**](Example/README_JA.md) · [**Example/README.md**](Example/README.md)（構成、コマンド、スクリーンショット、セキュリティ注意）。
