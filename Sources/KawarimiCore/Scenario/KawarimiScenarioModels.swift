@@ -48,6 +48,25 @@ public struct KawarimiScenariosFile: Codable, Sendable, Equatable {
     public init(scenarios: [KawarimiScenario] = []) {
         self.scenarios = scenarios
     }
+
+    public func encodedJSONData() throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(self)
+    }
+
+    @discardableResult
+    public func write(to url: URL) throws -> Bool {
+        let data = try encodedJSONData()
+        if let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? UInt64).flatMap({ Int(exactly: $0) }),
+           size == data.count,
+           let existing = try? Data(contentsOf: url),
+           existing == data {
+            return false
+        }
+        try data.write(to: url, options: .atomic)
+        return true
+    }
 }
 
 public struct KawarimiScenario: Codable, Sendable, Equatable {
@@ -87,6 +106,11 @@ public struct KawarimiScenarioEndpoint: Codable, Sendable, Equatable {
 
     public init(method: String, path: String) {
         self.method = method
+        self.path = path
+    }
+
+    public init(method: HTTPRequest.Method, path: String) {
+        self.method = method.rawValue.uppercased()
         self.path = path
     }
 
