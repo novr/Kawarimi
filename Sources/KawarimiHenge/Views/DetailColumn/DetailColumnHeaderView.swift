@@ -659,14 +659,14 @@ struct DetailColumnHeaderView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 ForEach(model.chipOptions) { opt in
-                    responseStatusChipButton(opt)
+                    responseStatusOptionButton(opt, asListRow: false)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
 
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(model.chipOptions) { opt in
-                    responseStatusListRowButton(opt)
+                    responseStatusOptionButton(opt, asListRow: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -679,10 +679,17 @@ struct DetailColumnHeaderView: View {
         )
     }
 
-    private func responseStatusChipButton(_ opt: ResponseChip) -> some View {
+    private func responseStatusOptionButton(_ opt: ResponseChip, asListRow: Bool) -> some View {
         let selected = responseChipIsSelected(opt)
         let primaryHere = chipMatchesServerPrimary(opt)
         let specEffective = opt.isSpec && specChipIsServerEffective
+        let horizontalPadding: CGFloat = model.tightVertical ? 10 : (asListRow ? 12 : 14)
+        let verticalPadding: CGFloat = model.tightVertical ? 7 : (asListRow ? 9 : 10)
+        #if os(iOS)
+        let minRowHeight: CGFloat? = asListRow ? (model.tightVertical ? 36 : 44) : nil
+        #else
+        let minRowHeight: CGFloat? = nil
+        #endif
         return Button {
             actions.onApplyChip(opt)
         } label: {
@@ -700,70 +707,27 @@ struct DetailColumnHeaderView: View {
                             ? ExplorerPalette.chipSelectedLabel
                             : (opt.isInactive ? Color.secondary.opacity(0.75) : Color.secondary)
                     )
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, model.tightVertical ? 10 : 14)
-            .padding(.vertical, model.tightVertical ? 7 : 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(selected ? ExplorerPalette.chipSelectedFill : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        specEffective ? Color.accentColor.opacity(0.85) : ExplorerPalette.groupedFieldStroke,
-                        lineWidth: specEffective ? 2 : 1
-                    )
-                    .allowsHitTesting(false)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(primaryHere ? "Primary mock on server" : "")
-        .contextMenu {
-            Button {
-                copyChipExampleIdToPasteboard(opt)
-            } label: {
-                Label("Copy example ID", systemImage: "doc.on.doc")
-            }
-        }
-    }
-
-    private func responseStatusListRowButton(_ opt: ResponseChip) -> some View {
-        let selected = responseChipIsSelected(opt)
-        let primaryHere = chipMatchesServerPrimary(opt)
-        let specEffective = opt.isSpec && specChipIsServerEffective
-        return Button {
-            actions.onApplyChip(opt)
-        } label: {
-            HStack(spacing: 6) {
-                if primaryHere {
-                    Text("P")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(Color.green)
-                        .accessibilityLabel("Primary on server")
-                }
-                Text(opt.label)
-                    .font(.subheadline.weight(selected ? .semibold : .regular))
-                    .foregroundStyle(
-                        selected
-                            ? ExplorerPalette.chipSelectedLabel
-                            : (opt.isInactive ? Color.secondary.opacity(0.75) : Color.secondary)
-                    )
-                    .lineLimit(1)
+                    .lineLimit(asListRow ? 2 : 1)
                     .truncationMode(.tail)
-                Spacer(minLength: 8)
-                if selected {
-                    Image(systemName: "checkmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(ExplorerPalette.chipSelectedLabel)
-                        .accessibilityHidden(true)
+                    .multilineTextAlignment(.leading)
+                if asListRow {
+                    Spacer(minLength: 8)
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(ExplorerPalette.chipSelectedLabel)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
-            .padding(.horizontal, model.tightVertical ? 10 : 12)
-            .padding(.vertical, model.tightVertical ? 7 : 9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .frame(
+                maxWidth: asListRow ? .infinity : nil,
+                minHeight: minRowHeight,
+                alignment: .leading
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(selected ? ExplorerPalette.chipSelectedFill : Color.clear)
