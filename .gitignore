@@ -1,5 +1,6 @@
 .DS_Store
 .build
+performance-logs/
 /Packages
 xcuserdata/
 DerivedData/

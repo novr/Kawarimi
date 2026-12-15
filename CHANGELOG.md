@@ -8,9 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **CI:** The manual Performance workflow uploads `performance-logs` (`summary.txt`, `build1.log`, `build2.log`, and the other incremental-build logs), including when the build fails.
+
 ### Changed
 
 - **KawarimiHenge:** Response Status candidates in the override detail header stay as a single-row chip strip when they fit horizontally and switch to a vertical selection list without horizontal scrolling when width is insufficient, keeping selection, primary (`P`), and spec-effective indicators ([#283](https://github.com/novr/Kawarimi/issues/283)).
+
+### Fixed
+
+- **CI:** Performance scripts create temp directories with a `mktemp` template that GNU `mktemp` accepts, so the manual Performance workflow runs on Linux again.
 
 ## [5.4.0] - 2026-12-14
 
