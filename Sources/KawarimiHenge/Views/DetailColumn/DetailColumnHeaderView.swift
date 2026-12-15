@@ -656,62 +656,137 @@ struct DetailColumnHeaderView: View {
     }
 
     private var responseStatusChipStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 ForEach(model.chipOptions) { opt in
-                    let selected = responseChipIsSelected(opt)
-                    let primaryHere = chipMatchesServerPrimary(opt)
-                    let specEffective = opt.isSpec && specChipIsServerEffective
-                    Button {
-                        actions.onApplyChip(opt)
-                    } label: {
-                        HStack(spacing: 6) {
-                            if primaryHere {
-                                Text("P")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(Color.green)
-                                    .accessibilityLabel("Primary on server")
-                            }
-                            Text(opt.label)
-                                .font(.subheadline.weight(selected ? .semibold : .regular))
-                                .foregroundStyle(
-                                    selected
-                                        ? ExplorerPalette.chipSelectedLabel
-                                        : (opt.isInactive ? Color.secondary.opacity(0.75) : Color.secondary)
-                                )
-                        }
-                        .padding(.horizontal, model.tightVertical ? 10 : 14)
-                        .padding(.vertical, model.tightVertical ? 7 : 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .fill(selected ? ExplorerPalette.chipSelectedFill : Color.clear)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(
-                                    specEffective ? Color.accentColor.opacity(0.85) : ExplorerPalette.groupedFieldStroke,
-                                    lineWidth: specEffective ? 2 : 1
-                                )
-                                .allowsHitTesting(false)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(primaryHere ? "Primary mock on server" : "")
-                    .contextMenu {
-                        Button {
-                            copyChipExampleIdToPasteboard(opt)
-                        } label: {
-                            Label("Copy example ID", systemImage: "doc.on.doc")
-                        }
-                    }
+                    responseStatusChipButton(opt)
                 }
             }
-            .padding(model.tightVertical ? 6 : 10)
+            .fixedSize(horizontal: true, vertical: false)
+
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(model.chipOptions) { opt in
+                    responseStatusListRowButton(opt)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(model.tightVertical ? 6 : 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(ExplorerPalette.chipStripTray)
         )
+    }
+
+    private func responseStatusChipButton(_ opt: ResponseChip) -> some View {
+        let selected = responseChipIsSelected(opt)
+        let primaryHere = chipMatchesServerPrimary(opt)
+        let specEffective = opt.isSpec && specChipIsServerEffective
+        return Button {
+            actions.onApplyChip(opt)
+        } label: {
+            HStack(spacing: 6) {
+                if primaryHere {
+                    Text("P")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.green)
+                        .accessibilityLabel("Primary on server")
+                }
+                Text(opt.label)
+                    .font(.subheadline.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(
+                        selected
+                            ? ExplorerPalette.chipSelectedLabel
+                            : (opt.isInactive ? Color.secondary.opacity(0.75) : Color.secondary)
+                    )
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, model.tightVertical ? 10 : 14)
+            .padding(.vertical, model.tightVertical ? 7 : 10)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(selected ? ExplorerPalette.chipSelectedFill : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        specEffective ? Color.accentColor.opacity(0.85) : ExplorerPalette.groupedFieldStroke,
+                        lineWidth: specEffective ? 2 : 1
+                    )
+                    .allowsHitTesting(false)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(primaryHere ? "Primary mock on server" : "")
+        .contextMenu {
+            Button {
+                copyChipExampleIdToPasteboard(opt)
+            } label: {
+                Label("Copy example ID", systemImage: "doc.on.doc")
+            }
+        }
+    }
+
+    private func responseStatusListRowButton(_ opt: ResponseChip) -> some View {
+        let selected = responseChipIsSelected(opt)
+        let primaryHere = chipMatchesServerPrimary(opt)
+        let specEffective = opt.isSpec && specChipIsServerEffective
+        return Button {
+            actions.onApplyChip(opt)
+        } label: {
+            HStack(spacing: 6) {
+                if primaryHere {
+                    Text("P")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.green)
+                        .accessibilityLabel("Primary on server")
+                }
+                Text(opt.label)
+                    .font(.subheadline.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(
+                        selected
+                            ? ExplorerPalette.chipSelectedLabel
+                            : (opt.isInactive ? Color.secondary.opacity(0.75) : Color.secondary)
+                    )
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(ExplorerPalette.chipSelectedLabel)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, model.tightVertical ? 10 : 12)
+            .padding(.vertical, model.tightVertical ? 7 : 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(selected ? ExplorerPalette.chipSelectedFill : Color.clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        specEffective ? Color.accentColor.opacity(0.85) : ExplorerPalette.groupedFieldStroke,
+                        lineWidth: specEffective ? 2 : 1
+                    )
+                    .allowsHitTesting(false)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(primaryHere ? "Primary mock on server" : "")
+        .contextMenu {
+            Button {
+                copyChipExampleIdToPasteboard(opt)
+            } label: {
+                Label("Copy example ID", systemImage: "doc.on.doc")
+            }
+        }
     }
 
     private func responseChipIsSelected(_ opt: ResponseChip) -> Bool {
