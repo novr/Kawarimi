@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI:** Performance scripts create temp directories with a `mktemp` template that GNU `mktemp` accepts, so the manual Performance workflow runs on Linux again.
+
 ## [5.4.0] - 2026-12-14
 
 ### Added
