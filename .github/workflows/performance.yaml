@@ -28,6 +28,9 @@ jobs:
   run:
     needs: resolve-swift
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     container:
       image: ${{ needs.resolve-swift.outputs.image }}
     steps:
@@ -51,4 +54,14 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Incremental build
+        env:
+          KAWARIMI_PERF_LOG_DIR: ${{ github.workspace }}/performance-logs
         run: ./Scripts/performance/incremental-build.sh --clean
+
+      - name: Upload performance logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance-logs
+          path: performance-logs
+          if-no-files-found: warn

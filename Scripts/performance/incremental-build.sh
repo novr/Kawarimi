@@ -5,9 +5,16 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export KAWARIMI_PERF="${KAWARIMI_PERF:-1}"
 DEMO="$ROOT/Example/DemoPackage"
 API_SWIFT="$DEMO/Sources/DemoAPI/DemoAPI.swift"
-# GNU mktemp rejects a -t prefix with no X's; a trailing XXXXXX works on BSD and GNU.
-_tmp="${TMPDIR:-/tmp}"
-WORKDIR="$(mktemp -d "${_tmp%/}/kawarimi-incr-logs.XXXXXX")"
+if [[ -n "${KAWARIMI_PERF_LOG_DIR:-}" ]]; then
+  mkdir -p "$KAWARIMI_PERF_LOG_DIR"
+  # tee -a appends summary.txt; drop this run's files so a reused directory stays one run.
+  find "$KAWARIMI_PERF_LOG_DIR" -mindepth 1 -maxdepth 1 -type f -delete
+  WORKDIR="$KAWARIMI_PERF_LOG_DIR"
+else
+  # GNU mktemp rejects a -t prefix with no X's; a trailing XXXXXX works on BSD and GNU.
+  _tmp="${TMPDIR:-/tmp}"
+  WORKDIR="$(mktemp -d "${_tmp%/}/kawarimi-incr-logs.XXXXXX")"
+fi
 SUMMARY="$WORKDIR/summary.txt"
 
 if [[ ! -f "$API_SWIFT" ]]; then

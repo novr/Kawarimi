@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **CI:** The manual Performance workflow uploads `performance-logs` (`summary.txt`, `build1.log`, `build2.log`, and the other incremental-build logs), including when the build fails.
+
 ### Fixed
 
 - **CI:** Performance scripts create temp directories with a `mktemp` template that GNU `mktemp` accepts, so the manual Performance workflow runs on Linux again.
