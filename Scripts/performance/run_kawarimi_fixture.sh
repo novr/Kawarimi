@@ -5,8 +5,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export KAWARIMI_PERF="${KAWARIMI_PERF:-1}"
 PRESET="${PRESET:-small}"
 FORMAT="${FORMAT:-yaml}"
-FIXTURE_DIR="${FIXTURE_DIR:-$(mktemp -d -t kawarimi-perf-fixture)}"
-OUT_DIR="${OUT_DIR:-$(mktemp -d -t kawarimi-perf-out)}"
+# GNU mktemp rejects a -t prefix with no X's; a trailing XXXXXX works on BSD and GNU.
+_tmp="${TMPDIR:-/tmp}"
+FIXTURE_DIR="${FIXTURE_DIR:-$(mktemp -d "${_tmp%/}/kawarimi-perf-fixture.XXXXXX")}"
+OUT_DIR="${OUT_DIR:-$(mktemp -d "${_tmp%/}/kawarimi-perf-out.XXXXXX")}"
 
 cleanup() {
   if [[ "${KEEP_FIXTURE:-}" != "1" ]]; then
