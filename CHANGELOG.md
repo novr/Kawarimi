@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.6.0] - 2026-12-16
+
 ### Added
 
 - **KawarimiHenge:** Scenarios tab supports bulk-enabling and bulk-disabling overrides per scenario (disabling sibling rows on the same OpenAPI operation), with separate **Enable (Keep Body)** and **Enable & Reset Body** actions to preserve edited bodies or clear them back to the OpenAPI spec default ([#285](https://github.com/novr/Kawarimi/issues/285)).
@@ -670,6 +672,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.6.0]: https://github.com/novr/Kawarimi/releases/tag/v5.6.0
 [5.5.0]: https://github.com/novr/Kawarimi/releases/tag/v5.5.0
 [5.4.0]: https://github.com/novr/Kawarimi/releases/tag/v5.4.0
 [5.3.0]: https://github.com/novr/Kawarimi/releases/tag/v5.3.0
