@@ -7,7 +7,7 @@
 | 失敗例 | 合格条件 |
 |--------|----------|
 | 下部ツールバーが見えない | レギュラー幅（macOS / iPad）: Validate / Format / Save / Reset が JSON エリアと同時に見える。コンパクト iOS: 詳細画面では Save / Reset、Response JSON 画面では Validate / Format / Save が常に見える |
-| ヘッダーが潰れる／隠れる | レギュラー幅: operationId、tags、parameters（ある場合）、status チップが読める。コンパクト iOS: Response Status と JSON プレビューが先頭に表示され、Options と Endpoint info が折りたたみを展開して読める |
+| ヘッダーが潰れる／隠れる | レギュラー幅: operationId、tags、parameters（ある場合）、status チップが読める。応答候補が 1 行に収まらない幅では横スクロールなしの縦一覧に切り替わり、選択状態・Primary の `P`・spec 有効時の強調枠が見分けられる。コンパクト iOS: Response Status と JSON プレビューが先頭に表示され、Options と Endpoint info が折りたたみを展開して読める |
 | 長い JSON で UI が隠れる | レギュラー幅: ツールバーは固定で JSON エリアだけがスクロールする。コンパクト iOS: Response JSON 画面でツールバー固定のままエディタ本文だけがスクロールする |
 
 数値レイアウトは `DetailColumnLayoutCoreTests`（#118）で担保。**Preview** は stateless レイアウトのみ。残りは以下の手動確認で補完する。

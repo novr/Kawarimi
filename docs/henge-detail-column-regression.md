@@ -7,7 +7,7 @@ Guards against regressions in the override **detail column** (header, JSON edito
 | Failure | Pass when |
 |---------|-----------|
 | Bottom toolbar missing | Regular layout (macOS / regular-width iPad): Validate / Format / Save / Reset stay visible with the editor. Compact iOS: Save / Reset stay visible on detail; Validate / Format / Save stay visible on the Response JSON screen |
-| Header crushed or hidden | Regular layout: Operation ID, tags, parameters (when present), and status chips remain readable. Compact iOS: Response Status and JSON preview lead; Options and Endpoint info expand cleanly via disclosures |
+| Header crushed or hidden | Regular layout: Operation ID, tags, parameters (when present), and status chips remain readable; when status candidates do not fit on one row, they switch to a vertical list without horizontal scrolling, keeping selection, `P` primary badge, and spec-effective border distinct. Compact iOS: Response Status and JSON preview lead; Options and Endpoint info expand cleanly via disclosures |
 | Long JSON hides chrome | Regular layout: toolbar stays fixed and only the JSON area scrolls. Compact iOS: Response JSON screen keeps its toolbar fixed while only the editor scrolls |
 
 Numeric layout: `DetailColumnLayoutCoreTests` (#118). **Preview** covers stateless layout only; **manual** checks below cover the rest.
