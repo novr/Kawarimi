@@ -484,3 +484,41 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
     #expect(updates[0].rowId == sharedId)
     #expect(updates[0].isEnabled)
 }
+
+@Test func scenarioBrowserPresentationPrecomputesBulkStateAndCaseRowFlags() {
+    let rowId = MockOverrideRowID(rawValue: "60000000-0000-0000-0000-000000000001")!
+    let scenario = KawarimiScenario(
+        scenarioId: "greet",
+        initial: "ok",
+        cases: [
+            KawarimiScenarioCase(
+                kawarimiId: "ok",
+                rowId: rowId,
+                endpoint: KawarimiScenarioEndpoint(method: "GET", path: "/api/greet")
+            ),
+        ]
+    )
+    let overrides = [
+        MockOverride(
+            name: "getGreeting",
+            rowId: rowId,
+            path: "/api/greet",
+            method: .get,
+            statusCode: 200,
+            isEnabled: true,
+            body: #"{"edited":true}"#,
+            contentType: "application/json"
+        ),
+    ]
+
+    let items = ScenarioBrowserPresentation.items(
+        from: [scenario],
+        overrides: overrides,
+        pathPrefix: "/api"
+    )
+    #expect(items.count == 1)
+    #expect(items[0].bulkState.isFullyEnabled)
+    #expect(items[0].bulkState.hasCustomBody)
+    #expect(items[0].caseItems[0].isOverrideEnabled)
+    #expect(items[0].caseItems[0].hasCustomBody)
+}

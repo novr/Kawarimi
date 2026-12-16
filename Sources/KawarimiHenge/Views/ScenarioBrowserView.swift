@@ -16,7 +16,11 @@ struct ScenarioBrowserView: View {
     let onDisableScenario: (KawarimiScenario) -> Void
 
     private var items: [ScenarioBrowserItem] {
-        ScenarioBrowserPresentation.items(from: scenarios)
+        ScenarioBrowserPresentation.items(
+            from: scenarios,
+            overrides: overrides,
+            pathPrefix: pathPrefix
+        )
     }
 
     var body: some View {
@@ -49,14 +53,9 @@ struct ScenarioBrowserView: View {
             ForEach(items) { item in
                 Section {
                     ForEach(item.caseItems) { caseItem in
-                        let stored = OverrideListQueries.storedOverride(
-                            forRowId: caseItem.scenarioCase.rowId,
-                            in: overrides
-                        )
                         ScenarioCaseRowView(
                             caseItem: caseItem,
                             isSelected: selectedRowId == caseItem.scenarioCase.rowId,
-                            isOverrideEnabled: stored?.isEnabled ?? false,
                             canNavigate: canNavigateToOverride(caseItem.scenarioCase.rowId),
                             onNavigateToOverride: onNavigateToOverride
                         )
@@ -66,11 +65,7 @@ struct ScenarioBrowserView: View {
                 } header: {
                     ScenarioSectionHeader(
                         item: item,
-                        bulkState: ScenarioBulkApplyPlanner.state(
-                            for: item.scenario,
-                            overrides: overrides,
-                            pathPrefix: pathPrefix
-                        ),
+                        bulkState: item.bulkState,
                         isApplyingBulk: isApplyingBulk,
                         onEnable: { resetBody in
                             onEnableScenario(item.scenario, resetBody)
@@ -169,7 +164,6 @@ private struct ScenarioSectionHeader: View {
 private struct ScenarioCaseRowView: View {
     let caseItem: ScenarioCaseItem
     let isSelected: Bool
-    let isOverrideEnabled: Bool
     let canNavigate: Bool
     let onNavigateToOverride: (MockOverrideRowID) -> Void
 
@@ -194,7 +188,7 @@ private struct ScenarioCaseRowView: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    if isOverrideEnabled {
+                    if caseItem.isOverrideEnabled {
                         Circle()
                             .fill(.green)
                             .frame(width: 6, height: 6)
@@ -203,6 +197,13 @@ private struct ScenarioCaseRowView: View {
                     Text(scenarioCase.kawarimiId)
                         .font(.system(.caption, design: .monospaced).weight(.semibold))
                         .foregroundStyle(canNavigate ? .primary : .tertiary)
+                    if caseItem.hasCustomBody {
+                        Image(systemName: "doc.text")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Custom body")
+                            .help("Has custom body")
+                    }
                     if let next = scenarioCase.next {
                         Image(systemName: "arrow.right")
                             .font(.caption2)
