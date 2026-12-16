@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiHenge:** Scenarios tab supports bulk-enabling and bulk-disabling overrides per scenario (disabling sibling rows on the same OpenAPI operation), with separate **Enable (Keep Body)** and **Enable & Reset Body** actions to preserve edited bodies or clear them back to the OpenAPI spec default ([#285](https://github.com/novr/Kawarimi/issues/285)).
+
 ## [5.5.0] - 2026-12-16
 
 ### Added

@@ -304,8 +304,10 @@ Omit the header or send whitespace-only to apply **no** narrowing.
 
 #### Scenario browser in Henge
 
-**`KawarimiConfigView`** includes a **Scenarios tab** (read-only) alongside the Endpoints tab. It lists all loaded scenarios with their cases: `kawarimiId`, `next`, `rowId` (abbreviated), and `method + path`.
+**`KawarimiConfigView`** includes a **Scenarios tab** alongside the Endpoints tab. Scenario definitions themselves remain read-only, while each scenario section lets you bulk-toggle its referenced override rows (`kawarimi.json`). It lists all loaded scenarios with their cases: `kawarimiId`, `next`, `rowId` (abbreviated), and `method + path`.
 
+- Each scenario header shows the enabled count (`enabled/target enabled`) and bulk actions: **Enable** / **Disable** (primary toggle) and a menu with **Enable (Keep Body)**, **Enable & Reset Body** (clears custom `body` / `contentType` back to the OpenAPI spec default), and **Disable**.
+- Enabling a scenario picks one representative row per OpenAPI operation (preferring the `initial` case, else the first case) and disables other enabled sibling rows for those operations. Disabling turns off every enabled resolvable row referenced by the scenario.
 - Tap a scenario case row to select that override by `rowId` in the detail column **without leaving the Scenarios tab** (compact layout pushes the detail screen; back returns to the scenario list).
 - Cases whose `rowId` is missing from loaded overrides (or has no matching OpenAPI endpoint) are disabled and show a warning affordance.
 - The tab label shows "Scenarios" and is always visible — if no scenarios file is loaded, the tab shows a placeholder message.

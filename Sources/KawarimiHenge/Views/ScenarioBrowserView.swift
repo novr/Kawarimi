@@ -2,13 +2,18 @@ import KawarimiCore
 import KawarimiHengeCore
 import SwiftUI
 
-/// Read-only scenario browser. Lists `kawarimi-scenarios.json` entries fetched from `GET …/__kawarimi/scenarios`.
-/// Tapping a resolvable case updates the detail column by `rowId` without leaving the Scenarios tab.
+/// Scenario browser. Lists `kawarimi-scenarios.json` entries fetched from `GET …/__kawarimi/scenarios`,
+/// supports bulk enable/disable per scenario, and opens individual rows in the detail column on tap.
 struct ScenarioBrowserView: View {
     let scenarios: [KawarimiScenario]
+    let overrides: [MockOverride]
+    let pathPrefix: String
     let selectedRowId: MockOverrideRowID?
+    let isApplyingBulk: Bool
     let canNavigateToOverride: (MockOverrideRowID) -> Bool
     let onNavigateToOverride: (MockOverrideRowID) -> Void
+    let onEnableScenario: (KawarimiScenario, Bool) -> Void
+    let onDisableScenario: (KawarimiScenario) -> Void
 
     private var items: [ScenarioBrowserItem] {
         ScenarioBrowserPresentation.items(from: scenarios)
@@ -44,9 +49,14 @@ struct ScenarioBrowserView: View {
             ForEach(items) { item in
                 Section {
                     ForEach(item.caseItems) { caseItem in
+                        let stored = OverrideListQueries.storedOverride(
+                            forRowId: caseItem.scenarioCase.rowId,
+                            in: overrides
+                        )
                         ScenarioCaseRowView(
                             caseItem: caseItem,
                             isSelected: selectedRowId == caseItem.scenarioCase.rowId,
+                            isOverrideEnabled: stored?.isEnabled ?? false,
                             canNavigate: canNavigateToOverride(caseItem.scenarioCase.rowId),
                             onNavigateToOverride: onNavigateToOverride
                         )
@@ -54,7 +64,21 @@ struct ScenarioBrowserView: View {
                         .listRowBackground(ExplorerListRowCardBackground())
                     }
                 } header: {
-                    ScenarioSectionHeader(item: item)
+                    ScenarioSectionHeader(
+                        item: item,
+                        bulkState: ScenarioBulkApplyPlanner.state(
+                            for: item.scenario,
+                            overrides: overrides,
+                            pathPrefix: pathPrefix
+                        ),
+                        isApplyingBulk: isApplyingBulk,
+                        onEnable: { resetBody in
+                            onEnableScenario(item.scenario, resetBody)
+                        },
+                        onDisable: {
+                            onDisableScenario(item.scenario)
+                        }
+                    )
                 }
             }
         }
@@ -66,16 +90,75 @@ struct ScenarioBrowserView: View {
 
 private struct ScenarioSectionHeader: View {
     let item: ScenarioBrowserItem
+    let bulkState: ScenarioBulkState
+    let isApplyingBulk: Bool
+    let onEnable: (Bool) -> Void
+    let onDisable: () -> Void
+
+    private var canInteract: Bool {
+        bulkState.targetCount > 0 && !isApplyingBulk
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(item.scenario.scenarioId)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.primary)
-                .tracking(0.2)
-            Text("initial: \(item.scenario.initial)")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.scenario.scenarioId)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .tracking(0.2)
+                HStack(spacing: 6) {
+                    Text("initial: \(item.scenario.initial)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    if bulkState.targetCount > 0 {
+                        Text("\(bulkState.enabledTargetCount)/\(bulkState.targetCount) enabled")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(
+                                bulkState.isFullyEnabled ? ExplorerPalette.linkAccent : .secondary
+                            )
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 4) {
+                Button {
+                    if bulkState.isFullyEnabled {
+                        onDisable()
+                    } else {
+                        onEnable(false)
+                    }
+                } label: {
+                    Text(bulkState.isFullyEnabled ? "Disable" : "Enable")
+                        .font(.caption2.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+                .disabled(!canInteract)
+
+                Menu {
+                    Button("Enable (Keep Body)") {
+                        onEnable(false)
+                    }
+                    Button("Enable & Reset Body") {
+                        onEnable(true)
+                    }
+                    Divider()
+                    Button("Disable", role: .destructive) {
+                        onDisable()
+                    }
+                    .disabled(!bulkState.anyResolvableEnabled)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.caption)
+                }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                #endif
+                .fixedSize()
+                .disabled(!canInteract)
+                .help("Scenario bulk override actions")
+            }
         }
         .textCase(nil)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,6 +169,7 @@ private struct ScenarioSectionHeader: View {
 private struct ScenarioCaseRowView: View {
     let caseItem: ScenarioCaseItem
     let isSelected: Bool
+    let isOverrideEnabled: Bool
     let canNavigate: Bool
     let onNavigateToOverride: (MockOverrideRowID) -> Void
 
@@ -110,6 +194,12 @@ private struct ScenarioCaseRowView: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
+                    if isOverrideEnabled {
+                        Circle()
+                            .fill(.green)
+                            .frame(width: 6, height: 6)
+                            .accessibilityLabel("Enabled")
+                    }
                     Text(scenarioCase.kawarimiId)
                         .font(.system(.caption, design: .monospaced).weight(.semibold))
                         .foregroundStyle(canNavigate ? .primary : .tertiary)

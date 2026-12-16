@@ -29,6 +29,7 @@ struct OverrideEditorView: View {
     private let specLoadID: Int
     private let overridesRevision: Int
     private let configureOverride: (MockOverride) async throws -> [MockOverride]
+    private let applyBatchOverrides: ([MockOverride]) async throws -> [MockOverride]
     private let removeOverride: (MockOverride) async throws -> [MockOverride]
     private let errorMessage: Binding<String?>
 
@@ -41,6 +42,7 @@ struct OverrideEditorView: View {
     @State private var searchText = ""
     @State private var compactPath: [CompactRoute] = []
     @State private var compactDoneUnsavedPresented = false
+    @State private var isApplyingScenarioBulk = false
 
     private static let explorerHorizontalMargin: CGFloat = 20
 
@@ -60,6 +62,7 @@ struct OverrideEditorView: View {
         specLoadID: Int,
         overridesRevision: Int,
         configureOverride: @escaping (MockOverride) async throws -> [MockOverride],
+        applyBatchOverrides: @escaping ([MockOverride]) async throws -> [MockOverride],
         removeOverride: @escaping (MockOverride) async throws -> [MockOverride],
         errorMessage: Binding<String?>
     ) {
@@ -78,6 +81,7 @@ struct OverrideEditorView: View {
         self.specLoadID = specLoadID
         self.overridesRevision = overridesRevision
         self.configureOverride = configureOverride
+        self.applyBatchOverrides = applyBatchOverrides
         self.removeOverride = removeOverride
         self.errorMessage = errorMessage
     }
@@ -268,7 +272,10 @@ struct OverrideEditorView: View {
                 } else if activeTab == .scenarios {
                     ScenarioBrowserView(
                         scenarios: scenarios,
+                        overrides: overrides,
+                        pathPrefix: specPathPrefix,
                         selectedRowId: store.detail?.mock.rowId,
+                        isApplyingBulk: isApplyingScenarioBulk,
                         canNavigateToOverride: { rowId in
                             ScenarioBrowserPresentation.canNavigate(
                                 rowId: rowId,
@@ -279,6 +286,12 @@ struct OverrideEditorView: View {
                         },
                         onNavigateToOverride: { rowId in
                             navigateToOverride(rowId: rowId, updateCompactPath: true)
+                        },
+                        onEnableScenario: { scenario, resetBody in
+                            enableScenario(scenario, resetBodyToCatalog: resetBody)
+                        },
+                        onDisableScenario: { scenario in
+                            disableScenario(scenario)
                         }
                     )
                 } else {
@@ -353,7 +366,10 @@ struct OverrideEditorView: View {
                 } else if activeTab == .scenarios {
                     ScenarioBrowserView(
                         scenarios: scenarios,
+                        overrides: overrides,
+                        pathPrefix: specPathPrefix,
                         selectedRowId: store.detail?.mock.rowId,
+                        isApplyingBulk: isApplyingScenarioBulk,
                         canNavigateToOverride: { rowId in
                             ScenarioBrowserPresentation.canNavigate(
                                 rowId: rowId,
@@ -364,6 +380,12 @@ struct OverrideEditorView: View {
                         },
                         onNavigateToOverride: { rowId in
                             navigateToOverride(rowId: rowId, updateCompactPath: false)
+                        },
+                        onEnableScenario: { scenario, resetBody in
+                            enableScenario(scenario, resetBodyToCatalog: resetBody)
+                        },
+                        onDisableScenario: { scenario in
+                            disableScenario(scenario)
                         }
                     )
                 } else {
@@ -446,6 +468,38 @@ struct OverrideEditorView: View {
         // Keep Scenarios tab; refresh detail (split) or push detail (compact).
         if updateCompactPath, let rowKey = store.selectedRowKey {
             compactPath = [.detail(rowKey)]
+        }
+    }
+
+    private func enableScenario(_ scenario: KawarimiScenario, resetBodyToCatalog: Bool) {
+        let updates = ScenarioBulkApplyPlanner.planEnable(
+            scenario: scenario,
+            overrides: overrides,
+            pathPrefix: specPathPrefix,
+            resetBodyToCatalog: resetBodyToCatalog
+        )
+        applyScenarioBulk(updates)
+    }
+
+    private func disableScenario(_ scenario: KawarimiScenario) {
+        let updates = ScenarioBulkApplyPlanner.planDisable(
+            scenario: scenario,
+            overrides: overrides
+        )
+        applyScenarioBulk(updates)
+    }
+
+    private func applyScenarioBulk(_ updates: [MockOverride]) {
+        guard !isApplyingScenarioBulk, !updates.isEmpty else { return }
+        isApplyingScenarioBulk = true
+        errorMessage.wrappedValue = nil
+        Task { @MainActor in
+            defer { isApplyingScenarioBulk = false }
+            do {
+                _ = try await applyBatchOverrides(updates)
+            } catch {
+                errorMessage.wrappedValue = error.localizedDescription
+            }
         }
     }
 

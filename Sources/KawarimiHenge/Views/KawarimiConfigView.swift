@@ -103,6 +103,23 @@ public struct KawarimiConfigView: View {
                 list = try await configureOnServer(override)
                 return applyOverridesSnapshot(list)
             },
+            applyBatchOverrides: { updates in
+                guard !updates.isEmpty else { return overridesSnapshot }
+                var list = overridesSnapshot
+                var didMutate = false
+                do {
+                    for update in updates {
+                        list = try await configureOnServer(update)
+                        didMutate = true
+                    }
+                } catch {
+                    if didMutate {
+                        _ = applyOverridesSnapshot(list)
+                    }
+                    throw error
+                }
+                return applyOverridesSnapshot(list)
+            },
             removeOverride: { override in
                 let list = try await removeOnServer(override)
                 return applyOverridesSnapshot(list)
