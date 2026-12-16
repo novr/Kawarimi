@@ -85,7 +85,7 @@ private enum OpenAPIExecuteScrollID: Hashable {
 
 /// Builds URL, query, and body from the spec and sends HTTP for any method (not GET-only).
 struct OpenAPIExecuteView: View {
-    @State private var operationId: String = KawarimiSpec.endpoints.first?.operationId ?? ""
+    @State private var operationId: String
     @State private var searchText = ""
     @State private var pathParams: [String: String] = [:]
     @State private var queryString: String = ""
@@ -96,6 +96,10 @@ struct OpenAPIExecuteView: View {
     @State private var manualMockExampleId: String = ""
     @State private var resultText: String = ""
     @State private var isRunning = false
+
+    init() {
+        _operationId = State(initialValue: KawarimiSpec.endpoints.first?.operationId ?? "")
+    }
 
     private var endpoints: [KawarimiSpec.Endpoint] { KawarimiSpec.endpoints }
 

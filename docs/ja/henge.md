@@ -303,8 +303,10 @@ API 対応:
 
 #### Henge のシナリオブラウザ
 
-**`KawarimiConfigView`** はエンドポイントタブと並んで **Scenarios タブ**（読み取り専用）を表示します。読み込み済みシナリオの各 case — `kawarimiId`・`next`・`rowId`（先頭 8 文字）・`method + path` — を一覧します。
+**`KawarimiConfigView`** はエンドポイントタブと並んで **Scenarios タブ**を表示します。シナリオ定義自体は読み取り専用ですが、各シナリオヘッダーから紐づく override 行（`kawarimi.json`）をまとめて有効・無効にできます。読み込み済みシナリオの各 case — `kawarimiId`・`next`・`rowId`（先頭 8 文字）・`method + path` — を一覧します。
 
+- 各シナリオヘッダーに有効数（`enabled/target enabled`）と一括操作 — プライマリボタン（**Enable** / **Disable**）およびメニュー（**Enable (Keep Body)**・**Enable & Reset Body**（カスタム `body` / `contentType` をクリアして OpenAPI spec のデフォルトへ復元）・**Disable**） — を表示します。
+- シナリオの有効化では OpenAPI operation ごとに代表 1 行（`initial` 一致を優先、なければ先頭）を有効にし、同じ operation の他の有効な兄弟行を無効にします。無効化ではシナリオが参照する解決可能な有効行をすべて無効にします。
 - case 行をタップすると **Scenarios タブを維持したまま**、`rowId` で詳細列の override を選択します（コンパクト時は詳細画面へ push。戻るとシナリオ一覧）。
 - overrides に無い `rowId`、または対応する OpenAPI エンドポイントが無い case は無効表示（警告アイコン）になります。
 - シナリオファイル未読み込み時はプレースホルダーを表示します。
