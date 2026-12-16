@@ -5,4 +5,4 @@ generate:
   - types
   - client
   - server
-accessModifier: package
+accessModifier: public
