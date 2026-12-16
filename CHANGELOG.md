@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-16
+
 ### Added
 
 - **CI:** The manual Performance workflow uploads `performance-logs` (`summary.txt`, `build1.log`, `build2.log`, and the other incremental-build logs), including when the build fails.
@@ -15,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **KawarimiHenge:** Response Status candidates in the override detail header stay as a single-row chip strip when they fit horizontally and switch to a vertical selection list without horizontal scrolling when width is insufficient, keeping selection, primary (`P`), and spec-effective indicators ([#283](https://github.com/novr/Kawarimi/issues/283)).
+- **CI:** bump GitHub Actions — `softprops/action-gh-release` v3.0.4 → v3.0.5 ([#269](https://github.com/novr/Kawarimi/pull/269)).
+- **Dependencies:** [Yams](https://github.com/jpsim/Yams) 6.2.2 → 6.3.0 ([#270](https://github.com/novr/Kawarimi/pull/270)). Package.resolved pin only; Package.swift lower bound unchanged.
 
 ### Fixed
 
@@ -662,6 +666,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.5.0]: https://github.com/novr/Kawarimi/releases/tag/v5.5.0
 [5.4.0]: https://github.com/novr/Kawarimi/releases/tag/v5.4.0
 [5.3.0]: https://github.com/novr/Kawarimi/releases/tag/v5.3.0
 [5.2.0]: https://github.com/novr/Kawarimi/releases/tag/v5.2.0
