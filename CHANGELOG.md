@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.7.0] - 2026-12-17
+
 ### Added
 
 - **KawarimiCore / KawarimiHenge:** `KawarimiScenario` and `KawarimiScenarioBundle` (`sequence` / `build`) accept an optional `description`, which the Henge Scenarios tab displays under each scenario ID, wrapped to three lines.
@@ -676,6 +678,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.7.0]: https://github.com/novr/Kawarimi/releases/tag/v5.7.0
 [5.6.0]: https://github.com/novr/Kawarimi/releases/tag/v5.6.0
 [5.5.0]: https://github.com/novr/Kawarimi/releases/tag/v5.5.0
 [5.4.0]: https://github.com/novr/Kawarimi/releases/tag/v5.4.0
