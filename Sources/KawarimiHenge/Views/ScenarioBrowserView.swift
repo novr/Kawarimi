@@ -107,7 +107,9 @@ private struct ScenarioSectionHeader: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
+                        #if os(macOS)
                         .help(description)
+                        #endif
                 }
                 HStack(spacing: 6) {
                     Text("initial: \(item.scenario.initial)")
