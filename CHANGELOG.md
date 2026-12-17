@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **KawarimiCore / KawarimiHenge:** `KawarimiScenario` and `KawarimiScenarioBundle` (`sequence` / `build`) accept an optional `description`, which the Henge Scenarios tab displays under each scenario ID.
+
 ## [5.6.0] - 2026-12-16
 
 ### Added

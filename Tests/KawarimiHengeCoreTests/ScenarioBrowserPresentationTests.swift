@@ -40,6 +40,18 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
     let rowKey = items[0].caseItems[0].endpointRowKey
     #expect(rowKey?.method == HTTPRequest.Method.get)
     #expect(rowKey?.path == "/api/greet")
+    #expect(items[0].displayDescription == nil)
+}
+
+@Test func scenarioBrowserItemTrimsDisplayDescriptionAndOmitsBlank() {
+    let items = ScenarioBrowserPresentation.items(from: [
+        KawarimiScenario(scenarioId: "withText", initial: "a", description: "  Multi-step checkout  \n"),
+        KawarimiScenario(scenarioId: "blank", initial: "a", description: "   \n\t "),
+        KawarimiScenario(scenarioId: "missing", initial: "a"),
+    ])
+    #expect(items[0].displayDescription == "Multi-step checkout")
+    #expect(items[1].displayDescription == nil)
+    #expect(items[2].displayDescription == nil)
 }
 
 @MainActor

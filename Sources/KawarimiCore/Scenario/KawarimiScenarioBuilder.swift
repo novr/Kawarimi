@@ -26,7 +26,8 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
     public static func sequence(
         scenarioId: String,
         steps: [KawarimiScenarioStep],
-        pathPrefix: String = ""
+        pathPrefix: String = "",
+        description: String? = nil
     ) throws -> KawarimiScenarioBundle {
         let prepared = try prepare(scenarioId: scenarioId, steps: steps, pathPrefix: pathPrefix)
         var seen: Set<String> = []
@@ -43,7 +44,12 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
                 override: step.override
             )
         }
-        return try assemble(scenarioId: prepared.scenarioId, initial: prepared.steps[0].kawarimiId, steps: wired)
+        return try assemble(
+            scenarioId: prepared.scenarioId,
+            initial: prepared.steps[0].kawarimiId,
+            steps: wired,
+            description: description
+        )
     }
 
     /// Keeps each step's `next`. The same `kawarimiId` may appear on different endpoints; a repeated `(kawarimiId, method, path)` is rejected.
@@ -51,7 +57,8 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
         scenarioId: String,
         initial: String,
         steps: [KawarimiScenarioStep],
-        pathPrefix: String = ""
+        pathPrefix: String = "",
+        description: String? = nil
     ) throws -> KawarimiScenarioBundle {
         let prepared = try prepare(scenarioId: scenarioId, steps: steps, pathPrefix: pathPrefix)
         guard let initialId = KawarimiScenarioTokens.normalize(initial) else {
@@ -98,7 +105,12 @@ public struct KawarimiScenarioBundle: Sendable, Equatable {
             }
             wired.append(PreparedStep(kawarimiId: step.kawarimiId, next: nextId, override: step.override))
         }
-        return try assemble(scenarioId: prepared.scenarioId, initial: initialId, steps: wired)
+        return try assemble(
+            scenarioId: prepared.scenarioId,
+            initial: initialId,
+            steps: wired,
+            description: description
+        )
     }
 
     public static func combine(
@@ -234,7 +246,8 @@ private func prepare(
 private func assemble(
     scenarioId: String,
     initial: String,
-    steps: [PreparedStep]
+    steps: [PreparedStep],
+    description: String? = nil
 ) throws -> KawarimiScenarioBundle {
     var overrides: [MockOverride] = []
     var cases: [KawarimiScenarioCase] = []
@@ -267,8 +280,22 @@ private func assemble(
     }
     return KawarimiScenarioBundle(
         overrides: overrides,
-        scenarios: [KawarimiScenario(scenarioId: scenarioId, initial: initial, cases: cases)]
+        scenarios: [
+            KawarimiScenario(
+                scenarioId: scenarioId,
+                initial: initial,
+                cases: cases,
+                description: normalizedDescription(description)
+            ),
+        ]
     )
+}
+
+private func normalizedDescription(_ raw: String?) -> String? {
+    guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+        return nil
+    }
+    return trimmed
 }
 
 /// `KawarimiScenarioResolver` requires `override.path` and `endpoint.path` to match exactly.

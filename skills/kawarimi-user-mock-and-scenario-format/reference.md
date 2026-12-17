@@ -38,6 +38,7 @@ Shape: `{ "scenarios": [ … ] }`. Default: beside `kawarimi.json` (`KAWARIMI_SC
 | Field | Why |
 | --- | --- |
 | `scenarioId` | Wrong or duplicate id → wrong flow or ambiguous selection |
+| `description` | Optional human-readable summary shown in the Henge Scenarios tab |
 | `initial` | Missing matching case → first request has no defined step |
 | `cases[]` | Defines the step graph the headers advance through |
 

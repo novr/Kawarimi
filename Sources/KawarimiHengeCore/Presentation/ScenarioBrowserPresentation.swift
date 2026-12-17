@@ -7,6 +7,15 @@ package struct ScenarioBrowserItem: Identifiable, Sendable {
     package var caseItems: [ScenarioCaseItem]
     package let bulkState: ScenarioBulkState
 
+    package var displayDescription: String? {
+        guard let raw = scenario.description?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty
+        else {
+            return nil
+        }
+        return raw
+    }
+
     package init(
         _ scenario: KawarimiScenario,
         bulkState: ScenarioBulkState = ScenarioBulkState(

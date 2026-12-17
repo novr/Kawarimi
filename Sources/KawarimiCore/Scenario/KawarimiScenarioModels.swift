@@ -73,11 +73,18 @@ public struct KawarimiScenario: Codable, Sendable, Equatable {
     public var scenarioId: String
     public var initial: String
     public var cases: [KawarimiScenarioCase]
+    public var description: String?
 
-    public init(scenarioId: String, initial: String, cases: [KawarimiScenarioCase] = []) {
+    public init(
+        scenarioId: String,
+        initial: String,
+        cases: [KawarimiScenarioCase] = [],
+        description: String? = nil
+    ) {
         self.scenarioId = scenarioId
         self.initial = initial
         self.cases = cases
+        self.description = description
     }
 }
 
