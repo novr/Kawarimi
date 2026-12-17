@@ -250,6 +250,56 @@ struct KawarimiScenarioBuilderTests {
         #expect(multiBlock.overrides[0].rowId?.rawValue == "7998804c-1747-5fe3-81e2-3df0bf110db7")
     }
 
+    @Test func carriesOptionalDescriptionAndDecodesLegacyJSONWithoutIt() throws {
+        let step = KawarimiScenarioStep(kawarimiId: "success", override: override(path: "/greet"))
+        let sequenced = try KawarimiScenarioBundle.sequence(
+            scenarioId: "greet",
+            steps: [step],
+            description: "  Greeting flow \n"
+        )
+        #expect(sequenced.scenarios[0].description == "Greeting flow")
+
+        let built = try KawarimiScenarioBundle.build(
+            scenarioId: "greet",
+            initial: "success",
+            steps: [step],
+            description: "Custom graph"
+        )
+        #expect(built.scenarios[0].description == "Custom graph")
+
+        let blankDescription = try KawarimiScenarioBundle.sequence(
+            scenarioId: "greet",
+            steps: [step],
+            description: "   \n\t "
+        )
+        #expect(blankDescription.scenarios[0].description == nil)
+
+        let encodedWithoutDescription = try KawarimiScenariosFile(scenarios: blankDescription.scenarios).encodedJSONData()
+        let encodedObject = try #require(
+            JSONSerialization.jsonObject(with: encodedWithoutDescription) as? [String: Any]
+        )
+        let encodedScenarios = try #require(encodedObject["scenarios"] as? [[String: Any]])
+        #expect(encodedScenarios[0]["description"] == nil)
+
+        let encoded = try KawarimiScenariosFile(scenarios: sequenced.scenarios).encodedJSONData()
+        let decoded = try JSONDecoder().decode(KawarimiScenariosFile.self, from: encoded)
+        #expect(decoded.scenarios[0].description == "Greeting flow")
+
+        let legacyJSON = """
+        {
+          "scenarios": [
+            {
+              "scenarioId": "legacy",
+              "initial": "s1",
+              "cases": []
+            }
+          ]
+        }
+        """
+        let legacy = try JSONDecoder().decode(KawarimiScenariosFile.self, from: Data(legacyJSON.utf8))
+        #expect(legacy.scenarios[0].description == nil)
+    }
+
     private func override(
         path: String,
         method: HTTPRequest.Method = .get,

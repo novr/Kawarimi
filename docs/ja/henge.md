@@ -84,7 +84,7 @@ try KawarimiConfig(overrides: [override]).write(to: configURL)
 
 ### Swift シナリオビルダー
 
-`KawarimiScenarioBundle` は、その override から `kawarimi-scenarios.json` を組み立てます。`sequence` は配列順に `initial` と `next` を配線します（`kawarimiId` の重複はエラー）。`build` は各 step の `next` を残し、別 endpoint なら同じ `kawarimiId` を許容します。`rowId` を省略すると `(scenarioId, kawarimiId, method, path)` の SHA-256 UUID になり、再書き出しでもバイト列は一致します。`pathPrefix` は override と scenario endpoint の両方に付きます。
+`KawarimiScenarioBundle` は、その override から `kawarimi-scenarios.json` を組み立てます。`sequence` は配列順に `initial` と `next` を配線します（`kawarimiId` の重複はエラー）。`build` は各 step の `next` を残し、別 endpoint なら同じ `kawarimiId` を許容します。どちらも任意の `description` を受け取り、Henge の Scenarios タブで scenarioId の下に最大 3 行で表示されます（macOS ではホバー時のツールチップで全文を確認できます）。`rowId` を省略すると `(scenarioId, kawarimiId, method, path)` の SHA-256 UUID になり、再書き出しでもバイト列は一致します。`pathPrefix` は override と scenario endpoint の両方に付きます。
 
 ```swift
 let bundle = try KawarimiScenarioBundle.sequence(

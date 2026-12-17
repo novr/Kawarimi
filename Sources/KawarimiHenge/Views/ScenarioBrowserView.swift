@@ -95,12 +95,22 @@ private struct ScenarioSectionHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.scenario.scenarioId)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
                     .tracking(0.2)
+                if let description = item.displayDescription {
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        #if os(macOS)
+                        .help(description)
+                        #endif
+                }
                 HStack(spacing: 6) {
                     Text("initial: \(item.scenario.initial)")
                         .font(.caption2)
