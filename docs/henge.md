@@ -84,7 +84,7 @@ try KawarimiConfig(overrides: [override]).write(to: configURL)
 
 ### Swift scenario builder
 
-`KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from those overrides. `sequence` wires `initial` and `next` in array order (duplicate `kawarimiId` is an error). `build` keeps each step's `next` and allows the same `kawarimiId` on different endpoints. Both accept an optional `description` shown under the scenario ID in the Henge Scenarios tab (wrapped to three lines; on macOS, the full text appears in a hover tooltip). A missing `rowId` is a SHA-256 UUID of `(scenarioId, kawarimiId, method, path)`, so repeated exports stay byte-identical. `pathPrefix` is applied to both the override and the scenario endpoint.
+`KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from those overrides. `sequence` wires `initial` and `next` in array order (duplicate `kawarimiId` is an error). `build` keeps each step's `next` and allows the same `kawarimiId` on different endpoints. Both accept an optional `description` shown on its own full-width line under the scenario ID in the Henge Scenarios tab (wrapped to three lines; on macOS, the full text appears in a hover tooltip). A missing `rowId` is a SHA-256 UUID of `(scenarioId, kawarimiId, method, path)`, so repeated exports stay byte-identical. `pathPrefix` is applied to both the override and the scenario endpoint.
 
 ```swift
 let bundle = try KawarimiScenarioBundle.sequence(

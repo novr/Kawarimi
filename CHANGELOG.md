@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **KawarimiHenge:** Scenario descriptions in the Scenarios tab use the full row width, and the summary no longer draws over the first case row.
+
 ## [5.7.0] - 2026-12-17
 
 ### Added

@@ -52,17 +52,7 @@ struct ScenarioBrowserView: View {
         List {
             ForEach(items) { item in
                 Section {
-                    ForEach(item.caseItems) { caseItem in
-                        ScenarioCaseRowView(
-                            caseItem: caseItem,
-                            isSelected: selectedRowId == caseItem.scenarioCase.rowId,
-                            canNavigate: canNavigateToOverride(caseItem.scenarioCase.rowId),
-                            onNavigateToOverride: onNavigateToOverride
-                        )
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                        .listRowBackground(ExplorerListRowCardBackground())
-                    }
-                } header: {
+                    // A section header stays one line tall, so a wrapped description draws over the first case.
                     ScenarioSectionHeader(
                         item: item,
                         bulkState: item.bulkState,
@@ -74,6 +64,21 @@ struct ScenarioBrowserView: View {
                             onDisableScenario(item.scenario)
                         }
                     )
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(ExplorerPalette.surface)
+                    .listRowSeparator(.hidden)
+                    .buttonStyle(.borderless)
+
+                    ForEach(item.caseItems) { caseItem in
+                        ScenarioCaseRowView(
+                            caseItem: caseItem,
+                            isSelected: selectedRowId == caseItem.scenarioCase.rowId,
+                            canNavigate: canNavigateToOverride(caseItem.scenarioCase.rowId),
+                            onNavigateToOverride: onNavigateToOverride
+                        )
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowBackground(ExplorerListRowCardBackground())
+                    }
                 }
             }
         }
@@ -95,79 +100,80 @@ private struct ScenarioSectionHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 8) {
                 Text(item.scenario.scenarioId)
-                    .font(.caption.weight(.bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .tracking(0.2)
-                if let description = item.displayDescription {
-                    Text(description)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        #if os(macOS)
-                        .help(description)
-                        #endif
-                }
-                HStack(spacing: 6) {
-                    Text("initial: \(item.scenario.initial)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    if bulkState.targetCount > 0 {
-                        Text("\(bulkState.enabledTargetCount)/\(bulkState.targetCount) enabled")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(
-                                bulkState.isFullyEnabled ? ExplorerPalette.linkAccent : .secondary
-                            )
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                HStack(spacing: 4) {
+                    Button {
+                        if bulkState.isFullyEnabled {
+                            onDisable()
+                        } else {
+                            onEnable(false)
+                        }
+                    } label: {
+                        Text(bulkState.isFullyEnabled ? "Disable" : "Enable")
+                            .font(.caption2.weight(.semibold))
                     }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                    .disabled(!canInteract)
+
+                    Menu {
+                        Button("Enable (Keep Body)") {
+                            onEnable(false)
+                        }
+                        Button("Enable & Reset Body") {
+                            onEnable(true)
+                        }
+                        Divider()
+                        Button("Disable", role: .destructive) {
+                            onDisable()
+                        }
+                        .disabled(!bulkState.anyResolvableEnabled)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.caption)
+                    }
+                    #if os(macOS)
+                    .menuStyle(.borderlessButton)
+                    #endif
+                    .fixedSize()
+                    .disabled(!canInteract)
+                    .help("Scenario bulk override actions")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: 4) {
-                Button {
-                    if bulkState.isFullyEnabled {
-                        onDisable()
-                    } else {
-                        onEnable(false)
-                    }
-                } label: {
-                    Text(bulkState.isFullyEnabled ? "Disable" : "Enable")
-                        .font(.caption2.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .disabled(!canInteract)
+            if let description = item.displayDescription {
+                Text(description)
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    #if os(macOS)
+                    .help(description)
+                    #endif
+            }
 
-                Menu {
-                    Button("Enable (Keep Body)") {
-                        onEnable(false)
-                    }
-                    Button("Enable & Reset Body") {
-                        onEnable(true)
-                    }
-                    Divider()
-                    Button("Disable", role: .destructive) {
-                        onDisable()
-                    }
-                    .disabled(!bulkState.anyResolvableEnabled)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.caption)
+            HStack(spacing: 6) {
+                Text("initial: \(item.scenario.initial)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                if bulkState.targetCount > 0 {
+                    Text("\(bulkState.enabledTargetCount)/\(bulkState.targetCount) enabled")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(
+                            bulkState.isFullyEnabled ? ExplorerPalette.linkAccent : .secondary
+                        )
                 }
-                #if os(macOS)
-                .menuStyle(.borderlessButton)
-                #endif
-                .fixedSize()
-                .disabled(!canInteract)
-                .help("Scenario bulk override actions")
             }
         }
-        .textCase(nil)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
     }
 }
 
