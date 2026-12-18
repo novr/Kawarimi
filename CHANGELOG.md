@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-18
+
 ### Changed
 
 - **KawarimiHenge:** The Scenarios tab lists one row per scenario. Opening a row shows that scenario's description, initial step, and cases on a separate screen.
@@ -682,6 +684,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.8.0]: https://github.com/novr/Kawarimi/releases/tag/v5.8.0
 [5.7.0]: https://github.com/novr/Kawarimi/releases/tag/v5.7.0
 [5.6.0]: https://github.com/novr/Kawarimi/releases/tag/v5.6.0
 [5.5.0]: https://github.com/novr/Kawarimi/releases/tag/v5.5.0
