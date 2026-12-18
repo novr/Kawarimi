@@ -6,23 +6,13 @@ struct OpenedScenario: Hashable {
     var scenarioId: String
 }
 
-enum ScenarioDrilldown {
-    /// Push `OpenedScenario` on the enclosing untyped `NavigationStack` (split sidebar).
-    case parentStack
-    /// Compact layout already owns a typed path. The parent pushes `CompactRoute.scenario`.
-    case compact((String) -> Void)
-}
-
 /// Scenario browser. The Scenarios tab lists one row per scenario; opening a row shows that scenario's cases.
 struct ScenarioBrowserView: View {
     let scenarios: [KawarimiScenario]
     let overrides: [MockOverride]
     let pathPrefix: String
-    let selectedRowId: MockOverrideRowID?
     let isApplyingBulk: Bool
-    let drilldown: ScenarioDrilldown
-    let canNavigateToOverride: (MockOverrideRowID) -> Bool
-    let onNavigateToOverride: (MockOverrideRowID) -> Void
+    let onOpenScenario: (String) -> Void
     let onEnableScenario: (KawarimiScenario, Bool) -> Void
     let onDisableScenario: (KawarimiScenario) -> Void
 
@@ -35,25 +25,11 @@ struct ScenarioBrowserView: View {
     }
 
     var body: some View {
-        Group {
-            if items.isEmpty {
-                scenariosEmptyState
-            } else {
-                scenarioList
-            }
+        if items.isEmpty {
+            scenariosEmptyState
+        } else {
+            scenarioList
         }
-        .modifier(ScenarioStackDestination(
-            drilldown: drilldown,
-            scenarios: scenarios,
-            overrides: overrides,
-            pathPrefix: pathPrefix,
-            selectedRowId: selectedRowId,
-            isApplyingBulk: isApplyingBulk,
-            canNavigateToOverride: canNavigateToOverride,
-            onNavigateToOverride: onNavigateToOverride,
-            onEnableScenario: onEnableScenario,
-            onDisableScenario: onDisableScenario
-        ))
     }
 
     private var scenariosEmptyState: some View {
@@ -79,7 +55,7 @@ struct ScenarioBrowserView: View {
                 ScenarioIndexRow(
                     item: item,
                     isApplyingBulk: isApplyingBulk,
-                    drilldown: drilldown,
+                    onOpenScenario: onOpenScenario,
                     onEnableScenario: onEnableScenario,
                     onDisableScenario: onDisableScenario
                 )
@@ -92,42 +68,6 @@ struct ScenarioBrowserView: View {
         .scrollContentBackground(.hidden)
         .background(ExplorerPalette.surface)
         .listRowSeparator(.hidden)
-    }
-}
-
-private struct ScenarioStackDestination: ViewModifier {
-    let drilldown: ScenarioDrilldown
-    let scenarios: [KawarimiScenario]
-    let overrides: [MockOverride]
-    let pathPrefix: String
-    let selectedRowId: MockOverrideRowID?
-    let isApplyingBulk: Bool
-    let canNavigateToOverride: (MockOverrideRowID) -> Bool
-    let onNavigateToOverride: (MockOverrideRowID) -> Void
-    let onEnableScenario: (KawarimiScenario, Bool) -> Void
-    let onDisableScenario: (KawarimiScenario) -> Void
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        switch drilldown {
-        case .parentStack:
-            content.navigationDestination(for: OpenedScenario.self) { opened in
-                ScenarioDetailView(
-                    scenarioId: opened.scenarioId,
-                    scenarios: scenarios,
-                    overrides: overrides,
-                    pathPrefix: pathPrefix,
-                    selectedRowId: selectedRowId,
-                    isApplyingBulk: isApplyingBulk,
-                    canNavigateToOverride: canNavigateToOverride,
-                    onNavigateToOverride: onNavigateToOverride,
-                    onEnableScenario: onEnableScenario,
-                    onDisableScenario: onDisableScenario
-                )
-            }
-        case .compact:
-            content
-        }
     }
 }
 
@@ -195,13 +135,18 @@ struct ScenarioDetailView: View {
 private struct ScenarioIndexRow: View {
     let item: ScenarioBrowserItem
     let isApplyingBulk: Bool
-    let drilldown: ScenarioDrilldown
+    let onOpenScenario: (String) -> Void
     let onEnableScenario: (KawarimiScenario, Bool) -> Void
     let onDisableScenario: (KawarimiScenario) -> Void
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            openControl
+            Button {
+                onOpenScenario(item.id)
+            } label: {
+                summary
+            }
+            .buttonStyle(.plain)
             ScenarioBulkControls(
                 bulkState: item.bulkState,
                 isApplyingBulk: isApplyingBulk,
@@ -211,24 +156,6 @@ private struct ScenarioIndexRow: View {
         }
         .padding(.vertical, 4)
         .buttonStyle(.borderless)
-    }
-
-    @ViewBuilder
-    private var openControl: some View {
-        switch drilldown {
-        case .parentStack:
-            NavigationLink(value: OpenedScenario(scenarioId: item.id)) {
-                summary
-            }
-            .buttonStyle(.plain)
-        case .compact(let open):
-            Button {
-                open(item.id)
-            } label: {
-                summary
-            }
-            .buttonStyle(.plain)
-        }
     }
 
     private var summary: some View {
@@ -280,9 +207,6 @@ private struct ScenarioDetailSummary: View {
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    #if os(macOS)
-                    .help(description)
-                    #endif
             }
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
