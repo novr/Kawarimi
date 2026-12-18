@@ -84,7 +84,7 @@ try KawarimiConfig(overrides: [override]).write(to: configURL)
 
 ### Swift scenario builder
 
-`KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from those overrides. `sequence` wires `initial` and `next` in array order (duplicate `kawarimiId` is an error). `build` keeps each step's `next` and allows the same `kawarimiId` on different endpoints. Both accept an optional `description` shown under the scenario ID in the Henge Scenarios tab (wrapped to three lines; on macOS, the full text appears in a hover tooltip). A missing `rowId` is a SHA-256 UUID of `(scenarioId, kawarimiId, method, path)`, so repeated exports stay byte-identical. `pathPrefix` is applied to both the override and the scenario endpoint.
+`KawarimiScenarioBundle` builds `kawarimi-scenarios.json` from those overrides. `sequence` wires `initial` and `next` in array order (duplicate `kawarimiId` is an error). `build` keeps each step's `next` and allows the same `kawarimiId` on different endpoints. Both accept an optional `description` shown under the scenario ID on the Henge Scenarios list (up to two lines) and in full after opening that scenario. On macOS, a truncated list row shows the full text in a hover tooltip. A missing `rowId` is a SHA-256 UUID of `(scenarioId, kawarimiId, method, path)`, so repeated exports stay byte-identical. `pathPrefix` is applied to both the override and the scenario endpoint.
 
 ```swift
 let bundle = try KawarimiScenarioBundle.sequence(
@@ -304,11 +304,11 @@ Omit the header or send whitespace-only to apply **no** narrowing.
 
 #### Scenario browser in Henge
 
-**`KawarimiConfigView`** includes a **Scenarios tab** alongside the Endpoints tab. Scenario definitions themselves remain read-only, while each scenario section lets you bulk-toggle its referenced override rows (`kawarimi.json`). It lists all loaded scenarios with their cases: `kawarimiId`, `next`, `rowId` (abbreviated), and `method + path`.
+**`KawarimiConfigView`** includes a **Scenarios tab** alongside the Endpoints tab. Scenario definitions themselves remain read-only, while each scenario lets you bulk-toggle its referenced override rows (`kawarimi.json`). The tab lists one row per scenario (`scenarioId`, optional `description`, enabled count). Opening a row shows that scenario's `initial` value and its cases: `kawarimiId`, `next`, `rowId` (abbreviated), and `method + path`.
 
-- Each scenario header shows the enabled count (`enabled/target enabled`) and bulk actions: **Enable** / **Disable** (primary toggle) and a menu with **Enable (Keep Body)**, **Enable & Reset Body** (clears custom `body` / `contentType` back to the OpenAPI spec default), and **Disable**.
+- Each scenario row and its detail screen show the enabled count (`enabled/target enabled`) and bulk actions: **Enable** / **Disable** (primary toggle) and a menu with **Enable (Keep Body)**, **Enable & Reset Body** (clears custom `body` / `contentType` back to the OpenAPI spec default), and **Disable**.
 - Enabling a scenario picks one representative row per OpenAPI operation (preferring the `initial` case, else the first case) and disables other enabled sibling rows for those operations. Disabling turns off every enabled resolvable row referenced by the scenario.
-- Tap a scenario case row to select that override by `rowId` in the detail column **without leaving the Scenarios tab** (compact layout pushes the detail screen; back returns to the scenario list).
+- Tap a scenario row to open its cases. Tap a case to select that override by `rowId` in the detail column **without leaving the Scenarios tab** (compact layout pushes the detail screen; back returns to that scenario's cases).
 - Cases whose `rowId` is missing from loaded overrides (or has no matching OpenAPI endpoint) are disabled and show a warning affordance.
 - The tab label shows "Scenarios" and is always visible — if no scenarios file is loaded, the tab shows a placeholder message.
 

@@ -8,6 +8,7 @@ private enum HengeTab: Hashable {
 }
 
 private enum CompactRoute: Hashable {
+    case scenario(String)
     case detail(EndpointRowKey)
     case jsonEditor(EndpointRowKey)
 }
@@ -41,6 +42,7 @@ struct OverrideEditorView: View {
     @State private var confirmResetAll = false
     @State private var searchText = ""
     @State private var compactPath: [CompactRoute] = []
+    @State private var splitScenarioPath: [OpenedScenario] = []
     @State private var compactDoneUnsavedPresented = false
     @State private var isApplyingScenarioBulk = false
 
@@ -143,6 +145,8 @@ struct OverrideEditorView: View {
                         }
                         .navigationDestination(for: CompactRoute.self) { route in
                             switch route {
+                            case .scenario(let scenarioId):
+                                scenarioDetailDestination(scenarioId, updateCompactPath: true)
                             case .detail(let key):
                                 compactDetailDestination(for: key)
                             case .jsonEditor(let key):
@@ -157,8 +161,11 @@ struct OverrideEditorView: View {
                 }
             } else {
                 NavigationSplitView {
-                    NavigationStack {
+                    NavigationStack(path: $splitScenarioPath) {
                         splitSidebarContent
+                            .navigationDestination(for: OpenedScenario.self) { opened in
+                                scenarioDetailDestination(opened.scenarioId, updateCompactPath: false)
+                            }
                     }
                     .navigationSplitViewColumnWidth(min: 280, ideal: 380, max: 560)
                 } detail: {
@@ -274,18 +281,9 @@ struct OverrideEditorView: View {
                         scenarios: scenarios,
                         overrides: overrides,
                         pathPrefix: specPathPrefix,
-                        selectedRowId: store.detail?.mock.rowId,
                         isApplyingBulk: isApplyingScenarioBulk,
-                        canNavigateToOverride: { rowId in
-                            ScenarioBrowserPresentation.canNavigate(
-                                rowId: rowId,
-                                pathPrefix: specPathPrefix,
-                                endpoints: endpoints,
-                                overrides: overrides
-                            )
-                        },
-                        onNavigateToOverride: { rowId in
-                            navigateToOverride(rowId: rowId, updateCompactPath: true)
+                        onOpenScenario: { scenarioId in
+                            compactPath = [.scenario(scenarioId)]
                         },
                         onEnableScenario: { scenario, resetBody in
                             enableScenario(scenario, resetBodyToCatalog: resetBody)
@@ -368,18 +366,9 @@ struct OverrideEditorView: View {
                         scenarios: scenarios,
                         overrides: overrides,
                         pathPrefix: specPathPrefix,
-                        selectedRowId: store.detail?.mock.rowId,
                         isApplyingBulk: isApplyingScenarioBulk,
-                        canNavigateToOverride: { rowId in
-                            ScenarioBrowserPresentation.canNavigate(
-                                rowId: rowId,
-                                pathPrefix: specPathPrefix,
-                                endpoints: endpoints,
-                                overrides: overrides
-                            )
-                        },
-                        onNavigateToOverride: { rowId in
-                            navigateToOverride(rowId: rowId, updateCompactPath: false)
+                        onOpenScenario: { scenarioId in
+                            splitScenarioPath = [OpenedScenario(scenarioId: scenarioId)]
                         },
                         onEnableScenario: { scenario, resetBody in
                             enableScenario(scenario, resetBodyToCatalog: resetBody)
@@ -454,7 +443,7 @@ struct OverrideEditorView: View {
 
     // MARK: - Shared chrome
 
-    private func navigateToOverride(rowId: MockOverrideRowID, updateCompactPath: Bool) {
+    private func navigateToOverride(rowId: MockOverrideRowID, updateCompactPath: Bool, scenarioId: String? = nil) {
         guard store.selectOverride(
             rowId: rowId,
             pathPrefix: specPathPrefix,
@@ -467,7 +456,11 @@ struct OverrideEditorView: View {
         errorMessage.wrappedValue = nil
         // Keep Scenarios tab; refresh detail (split) or push detail (compact).
         if updateCompactPath, let rowKey = store.selectedRowKey {
-            compactPath = [.detail(rowKey)]
+            if let scenarioId {
+                compactPath = [.scenario(scenarioId), .detail(rowKey)]
+            } else {
+                compactPath = [.detail(rowKey)]
+            }
         }
     }
 
@@ -574,6 +567,39 @@ struct OverrideEditorView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    @ViewBuilder
+    private func scenarioDetailDestination(_ scenarioId: String, updateCompactPath: Bool) -> some View {
+        ScenarioDetailView(
+            scenarioId: scenarioId,
+            scenarios: scenarios,
+            overrides: overrides,
+            pathPrefix: specPathPrefix,
+            selectedRowId: store.detail?.mock.rowId,
+            isApplyingBulk: isApplyingScenarioBulk,
+            canNavigateToOverride: { rowId in
+                ScenarioBrowserPresentation.canNavigate(
+                    rowId: rowId,
+                    pathPrefix: specPathPrefix,
+                    endpoints: endpoints,
+                    overrides: overrides
+                )
+            },
+            onNavigateToOverride: { rowId in
+                navigateToOverride(
+                    rowId: rowId,
+                    updateCompactPath: updateCompactPath,
+                    scenarioId: updateCompactPath ? scenarioId : nil
+                )
+            },
+            onEnableScenario: { scenario, resetBody in
+                enableScenario(scenario, resetBodyToCatalog: resetBody)
+            },
+            onDisableScenario: { scenario in
+                disableScenario(scenario)
+            }
+        )
     }
 
     @ViewBuilder
@@ -694,7 +720,11 @@ struct OverrideEditorView: View {
     }
 
     private func compactPop() {
-        compactPath = []
+        if let scenario = compactPath.first(where: { if case .scenario = $0 { true } else { false } }) {
+            compactPath = [scenario]
+        } else {
+            compactPath = []
+        }
         store.clearSelection()
     }
 

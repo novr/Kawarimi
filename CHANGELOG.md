@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **KawarimiHenge:** The Scenarios tab lists one row per scenario. Opening a row shows that scenario's description, initial step, and cases on a separate screen.
+
 ## [5.7.0] - 2026-12-17
 
 ### Added
