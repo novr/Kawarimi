@@ -8,9 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+### Changed
 
-- **KawarimiHenge:** Scenario descriptions in the Scenarios tab use the full row width, and the summary no longer draws over the first case row.
+- **KawarimiHenge:** The Scenarios tab lists one row per scenario. Opening a row shows that scenario's description, initial step, and cases on a separate screen.
 
 ## [5.7.0] - 2026-12-17
 

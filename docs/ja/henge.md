@@ -84,7 +84,7 @@ try KawarimiConfig(overrides: [override]).write(to: configURL)
 
 ### Swift シナリオビルダー
 
-`KawarimiScenarioBundle` は、その override から `kawarimi-scenarios.json` を組み立てます。`sequence` は配列順に `initial` と `next` を配線します（`kawarimiId` の重複はエラー）。`build` は各 step の `next` を残し、別 endpoint なら同じ `kawarimiId` を許容します。どちらも任意の `description` を受け取り、Henge の Scenarios タブで scenarioId の下に、行幅いっぱいの独立した行として最大 3 行で表示されます（macOS ではホバー時のツールチップで全文を確認できます）。`rowId` を省略すると `(scenarioId, kawarimiId, method, path)` の SHA-256 UUID になり、再書き出しでもバイト列は一致します。`pathPrefix` は override と scenario endpoint の両方に付きます。
+`KawarimiScenarioBundle` は、その override から `kawarimi-scenarios.json` を組み立てます。`sequence` は配列順に `initial` と `next` を配線します（`kawarimiId` の重複はエラー）。`build` は各 step の `next` を残し、別 endpoint なら同じ `kawarimiId` を許容します。どちらも任意の `description` を受け取り、Henge の Scenarios 一覧では scenarioId の下に最大 2 行、シナリオを開いた画面では全文を表示します。macOS では一覧で省略された全文をホバー時のツールチップで確認できます。`rowId` を省略すると `(scenarioId, kawarimiId, method, path)` の SHA-256 UUID になり、再書き出しでもバイト列は一致します。`pathPrefix` は override と scenario endpoint の両方に付きます。
 
 ```swift
 let bundle = try KawarimiScenarioBundle.sequence(
@@ -303,11 +303,11 @@ API 対応:
 
 #### Henge のシナリオブラウザ
 
-**`KawarimiConfigView`** はエンドポイントタブと並んで **Scenarios タブ**を表示します。シナリオ定義自体は読み取り専用ですが、各シナリオヘッダーから紐づく override 行（`kawarimi.json`）をまとめて有効・無効にできます。読み込み済みシナリオの各 case — `kawarimiId`・`next`・`rowId`（先頭 8 文字）・`method + path` — を一覧します。
+**`KawarimiConfigView`** はエンドポイントタブと並んで **Scenarios タブ**を表示します。シナリオ定義自体は読み取り専用ですが、各シナリオから紐づく override 行（`kawarimi.json`）をまとめて有効・無効にできます。タブはシナリオを 1 行ずつ示し（`scenarioId`、任意の `description`、有効数）、行を開くとそのシナリオの `initial` と各 case — `kawarimiId`・`next`・`rowId`（先頭 8 文字）・`method + path` — を表示します。
 
-- 各シナリオヘッダーに有効数（`enabled/target enabled`）と一括操作 — プライマリボタン（**Enable** / **Disable**）およびメニュー（**Enable (Keep Body)**・**Enable & Reset Body**（カスタム `body` / `contentType` をクリアして OpenAPI spec のデフォルトへ復元）・**Disable**） — を表示します。
+- シナリオ行とその詳細画面に有効数（`enabled/target enabled`）と一括操作 — プライマリボタン（**Enable** / **Disable**）およびメニュー（**Enable (Keep Body)**・**Enable & Reset Body**（カスタム `body` / `contentType` をクリアして OpenAPI spec のデフォルトへ復元）・**Disable**） — を表示します。
 - シナリオの有効化では OpenAPI operation ごとに代表 1 行（`initial` 一致を優先、なければ先頭）を有効にし、同じ operation の他の有効な兄弟行を無効にします。無効化ではシナリオが参照する解決可能な有効行をすべて無効にします。
-- case 行をタップすると **Scenarios タブを維持したまま**、`rowId` で詳細列の override を選択します（コンパクト時は詳細画面へ push。戻るとシナリオ一覧）。
+- シナリオ行をタップするとその case 一覧を開きます。case 行をタップすると **Scenarios タブを維持したまま**、`rowId` で詳細列の override を選択します（コンパクト時は詳細画面へ push。戻るとそのシナリオの case 一覧）。
 - overrides に無い `rowId`、または対応する OpenAPI エンドポイントが無い case は無効表示（警告アイコン）になります。
 - シナリオファイル未読み込み時はプレースホルダーを表示します。
 
