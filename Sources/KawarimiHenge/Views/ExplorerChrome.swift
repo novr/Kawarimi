@@ -237,7 +237,7 @@ struct EndpointRowView: View {
                             .accessibilityLabel("Primary mock status \(statusCode)")
                     }
                 }
-                .frame(minWidth: 52, alignment: .trailing)
+                .frame(minWidth: statusCode == -1 ? 128 : 52, alignment: .trailing)
                 if showChevron {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
