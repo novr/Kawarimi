@@ -973,6 +973,142 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
     #expect(OverrideListQueries.isSpecFollowGhostRow(storedGhost, endpoint: endpoint))
 }
 
+@Test func isSpecFollowGhostRowIsFalseForDisabledNoBodyRowWithFailureModeOnNamedSpecStatus() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/items",
+        method: .get,
+        operationId: "listItems",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "[]", exampleId: nil, summary: nil, description: nil),
+            FakeSpecResponse(statusCode: 500, contentType: "application/json", body: "{\"error\":true}", exampleId: "serverError", summary: nil, description: nil),
+        ]
+    )
+    let rowKey = EndpointRowKey(method: .get, path: "/api/items")
+    let stored = MockOverride(
+        name: "listItems",
+        path: "/api/items",
+        method: .get,
+        statusCode: 500,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        failureMode: .connectionClose
+    )
+    #expect(!OverrideListQueries.isSpecFollowGhostRow(stored, endpoint: endpoint))
+    let customs = OverrideListQueries.customOverrides(
+        for: rowKey,
+        endpoint: endpoint,
+        operationId: endpoint.operationId,
+        pathPrefix: "/api",
+        in: [stored]
+    )
+    #expect(customs.count == 1)
+    #expect(customs[0].failureMode == .connectionClose)
+}
+
+@Test func chipOptionsListsDisabledNoBodyRowWithFailureModeWhenStatusHasNamedSpecExampleOnly() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/items",
+        method: .get,
+        operationId: "listItems",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "[]", exampleId: nil, summary: nil, description: nil),
+            FakeSpecResponse(statusCode: 500, contentType: "application/json", body: "{\"error\":true}", exampleId: "serverError", summary: nil, description: nil),
+        ]
+    )
+    let item = SpecEndpointItem(endpoint)
+    let stored = MockOverride(
+        name: "listItems",
+        path: "/api/items",
+        method: .get,
+        statusCode: 500,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        failureMode: .connectionClose
+    )
+    let mock = MockOverride(
+        path: "/api/items",
+        method: .get,
+        statusCode: 200,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil
+    )
+    let opts = ResponseChips.buildChipOptions(
+        mock: mock,
+        endpointItem: item,
+        endpoint: endpoint,
+        overrides: [stored],
+        pathPrefix: "/api"
+    )
+    let supplemental = opts.filter { !$0.isSpec && $0.specResponseListIndex == nil }
+    #expect(supplemental.count == 1)
+    #expect(supplemental[0].statusCode == 500)
+}
+
+@Test func isSpecFollowGhostRowIsFalseForDisabledNoBodyRowWithFailureModeOnDefaultSpecStatus() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/fail",
+        method: .get,
+        operationId: "fail",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "{}", exampleId: nil, summary: nil, description: nil),
+            FakeSpecResponse(statusCode: 500, contentType: "application/json", body: "{\"error\":true}", exampleId: nil, summary: nil, description: nil),
+        ]
+    )
+    let stored = MockOverride(
+        name: "fail",
+        path: "/api/fail",
+        method: .get,
+        statusCode: 500,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        failureMode: .connectionClose
+    )
+    #expect(!OverrideListQueries.isSpecFollowGhostRow(stored, endpoint: endpoint))
+}
+
+@Test func draftRepresentsSpecOnlyRowForSaveIsFalseWhenFailureModeSet() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/fail",
+        method: .get,
+        operationId: "fail",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "{}", exampleId: nil, summary: nil, description: nil),
+        ]
+    )
+    let mock = MockOverride(
+        name: "fail",
+        path: "/api/fail",
+        method: .get,
+        statusCode: 200,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        failureMode: .connectionClose
+    )
+    #expect(!OverrideListQueries.draftRepresentsSpecOnlyRowForSave(mock: mock, endpoint: endpoint))
+    let built = SavePayload.build(mock: mock, endpoint: endpoint)
+    #expect(built.isEnabled == false)
+    #expect(built.failureMode == .connectionClose)
+    #expect(built.statusCode == 200)
+    let specChip = ResponseChip(
+        id: ResponseChip.specRowId,
+        statusCode: -1,
+        exampleId: nil,
+        label: "Spec",
+        isInactive: false
+    )
+    #expect(!ResponseChips.chipIsSelected(option: specChip, mock: mock, endpoint: endpoint))
+}
+
 // MARK: - Primary override (Core-aligned)
 
 @Test func hengePrimaryMatchesCoreForOperationIdDespitePathTypo() {
