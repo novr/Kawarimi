@@ -224,9 +224,12 @@ struct EndpointRowView: View {
                 }
                 Group {
                     if statusCode == -1 {
-                        Text("Spec")
+                        Text(ResponseChip.specChipLabel)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(rowSecondaryForeground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .accessibilityLabel("No override; following OpenAPI spec")
                     } else {
                         Text("\(statusCode)")
                             .font(.caption.monospaced().weight(.semibold))

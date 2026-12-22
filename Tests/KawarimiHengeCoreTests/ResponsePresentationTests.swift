@@ -34,7 +34,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
         specResponseListIndex: 1
     )
     let options = [
-        ResponseChip(id: ResponseChip.specRowId, statusCode: -1, exampleId: nil, label: "Spec", isInactive: false),
+        ResponseChip(id: ResponseChip.specRowId, statusCode: -1, exampleId: nil, label: ResponseChip.specChipLabel, isInactive: false),
         chip,
     ]
     let mock = MockOverride(
@@ -62,7 +62,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
         operationId: "op",
         responseList: [FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "{}", exampleId: nil, summary: "S", description: "D")]
     )
-    let options = [ResponseChip(id: ResponseChip.specRowId, statusCode: -1, exampleId: nil, label: "Spec", isInactive: false)]
+    let options = [ResponseChip(id: ResponseChip.specRowId, statusCode: -1, exampleId: nil, label: ResponseChip.specChipLabel, isInactive: false)]
     let mock = MockOverride(
         name: "op",
         path: "/",
