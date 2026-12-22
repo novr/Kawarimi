@@ -300,7 +300,7 @@ package enum OverrideListQueries {
         _ ov: MockOverride,
         endpoint: any SpecEndpointProviding
     ) -> Bool {
-        guard !ov.isEnabled, !ov.hasEffectiveCustomBody, ov.failureMode == nil else { return false }
+        guard !ov.isEnabled, !ov.hasEffectiveCustomBody, ov.failureMode == nil, ov.delayMs == nil else { return false }
         return endpoint.responseList.contains { $0.statusCode == ov.statusCode }
     }
 
@@ -320,7 +320,7 @@ package enum OverrideListQueries {
         mock: MockOverride,
         endpoint: any SpecEndpointProviding
     ) -> Bool {
-        guard !mock.isEnabled, mock.failureMode == nil else { return false }
+        guard !mock.isEnabled, mock.failureMode == nil, mock.delayMs == nil else { return false }
         guard mock.statusCode == (endpoint.responseList.first?.statusCode ?? 200) else { return false }
         guard MockExamplePresentation.normalizedExampleId(mock.exampleId) == nil else { return false }
         let bodyTrim = (mock.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

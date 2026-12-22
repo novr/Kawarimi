@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **KawarimiHenge:** Disabled overrides with **`delayMs`** set are no longer treated as spec-follow ghost rows or Spec-only drafts, consistent with the **`failureMode`** handling in 5.8.1 ([#297](https://github.com/novr/Kawarimi/issues/297)).
+
 ## [5.8.1] - 2026-12-22
 
 ### Fixed

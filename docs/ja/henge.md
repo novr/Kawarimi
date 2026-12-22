@@ -552,7 +552,7 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 | OpenAPI request body（詳細ヘッダ） | `RequestBodiesPresentation.displayLines` | `requestBodies` があるとき **PARAMETERS** の直後に read-only の **REQUEST BODY** 帯を表示（spec / admin wire の `application/json` 行）。JSON 本文は出さず、`contentType`・required/optional・任意の `exampleId`・`description` のみ。 |
 | デフォルト / 無名の例 | `exampleId` が nil（空白正規化後も） | ルックアップは **`__default`**。 |
 
-**レスポンスチップ:** OpenAPI の**番号行**（ステータス＋名前付き例）は spec から常に表示。**追加チップ**は spec に無い**保存行**向け（カスタムステータス等）。**`failureMode` 未設定**の本文なし無効 spec-follow ghost 行は追加チップから非表示（**`OverrideListQueries.isSpecFollowGhostRow`**）。**モックオフ**時の **`ResponseChips.chipIsSelected`** は **Save** と同じ **`draftRepresentsSpecOnlyRowForSave`**（本文空またはテンプレ一致、かつ **`failureMode` なし**）で **Spec** を光らせる。**`OverrideDetailDraft.pinnedNumberedResponseChip`** が立っていれば番号チップ優先（**再同期・Save 成功・Reset**、ストアが本文やモックを変えたとき — **`applyMockEdit`**、**整形（Format）** でクリア）。
+**レスポンスチップ:** OpenAPI の**番号行**（ステータス＋名前付き例）は spec から常に表示。**追加チップ**は spec に無い**保存行**向け（カスタムステータス等）。**`delayMs` / `failureMode` 未設定**の本文なし無効 spec-follow ghost 行は追加チップから非表示（**`OverrideListQueries.isSpecFollowGhostRow`**）。**モックオフ**時の **`ResponseChips.chipIsSelected`** は **Save** と同じ **`draftRepresentsSpecOnlyRowForSave`**（本文空またはテンプレ一致、かつ **`delayMs` / `failureMode` なし**）で **Spec** を光らせる。**`OverrideDetailDraft.pinnedNumberedResponseChip`** が立っていれば番号チップ優先（**再同期・Save 成功・Reset**、ストアが本文やモックを変えたとき — **`applyMockEdit`**、**整形（Format）** でクリア）。
 
 **SavePayload** の先頭 return は **`draftRepresentsSpecOnlyRowForSave`** のみが使う。
 
