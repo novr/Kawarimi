@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.3] - 2026-12-22
+
 ### Changed
 
 - **KawarimiHenge:** The Spec response chip and endpoint-list indicator are labeled **Spec (No override)** so OpenAPI-only (no stored override) behavior is clear in the Explorer ([#299](https://github.com/novr/Kawarimi/issues/299)).
@@ -706,6 +708,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.8.3]: https://github.com/novr/Kawarimi/releases/tag/v5.8.3
 [5.8.2]: https://github.com/novr/Kawarimi/releases/tag/v5.8.2
 [5.8.1]: https://github.com/novr/Kawarimi/releases/tag/v5.8.1
 [5.8.0]: https://github.com/novr/Kawarimi/releases/tag/v5.8.0
