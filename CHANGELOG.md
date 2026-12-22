@@ -8,9 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.8.1] - 2026-12-22
+
 ### Fixed
 
 - **KawarimiHenge:** Disabled overrides with a **`failureMode`** are no longer treated as spec-follow ghost rows or Spec-only drafts, so supplemental response chips stay visible and **Save** keeps the stored row ([#297](https://github.com/novr/Kawarimi/issues/297)).
+
+### Changed
+
+- **CI:** bump GitHub Actions — `softprops/action-gh-release` v3.0.5 → v3.0.6 ([#294](https://github.com/novr/Kawarimi/pull/294)).
+- **Dependencies:** [Yams](https://github.com/jpsim/Yams) 6.3.0 → 6.4.1 ([#295](https://github.com/novr/Kawarimi/pull/295)). Package.resolved pin only; Package.swift lower bound unchanged.
+- **Dependencies:** [swift-http-types](https://github.com/apple/swift-http-types) 1.8.0 → 1.9.0 ([#296](https://github.com/novr/Kawarimi/pull/296)). Package.resolved pin only; Package.swift lower bound unchanged.
 
 ## [5.8.0] - 2026-12-18
 
@@ -688,6 +696,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.8.1]: https://github.com/novr/Kawarimi/releases/tag/v5.8.1
 [5.8.0]: https://github.com/novr/Kawarimi/releases/tag/v5.8.0
 [5.7.0]: https://github.com/novr/Kawarimi/releases/tag/v5.7.0
 [5.6.0]: https://github.com/novr/Kawarimi/releases/tag/v5.6.0
