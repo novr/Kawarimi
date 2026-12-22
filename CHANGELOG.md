@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **KawarimiHenge:** The Spec response chip and endpoint-list indicator are labeled **Spec (No override)** so OpenAPI-only (no stored override) behavior is clear in the Explorer ([#299](https://github.com/novr/Kawarimi/issues/299)).
 
+## [5.8.2] - 2026-12-22
+
+### Fixed
+
+- **KawarimiHenge:** Disabled overrides with **`delayMs`** set are no longer treated as spec-follow ghost rows or Spec-only drafts, consistent with the **`failureMode`** handling in 5.8.1 ([#297](https://github.com/novr/Kawarimi/issues/297)).
+
 ## [5.8.1] - 2026-12-22
 
 ### Fixed
@@ -700,6 +706,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - Any custom callers of **`swiftOperationTypeName` / `swiftOperationMethodName`** must **`try`**.  
    - **Henge**: prefer **`KawarimiConfigView(client:specType:)`** with your generated **`SpecResponse`**.
 
+[5.8.2]: https://github.com/novr/Kawarimi/releases/tag/v5.8.2
 [5.8.1]: https://github.com/novr/Kawarimi/releases/tag/v5.8.1
 [5.8.0]: https://github.com/novr/Kawarimi/releases/tag/v5.8.0
 [5.7.0]: https://github.com/novr/Kawarimi/releases/tag/v5.7.0

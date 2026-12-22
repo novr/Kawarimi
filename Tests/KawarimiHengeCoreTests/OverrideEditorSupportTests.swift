@@ -1110,6 +1110,66 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
     #expect(!ResponseChips.chipIsSelected(option: specChip, mock: mock, endpoint: endpoint))
 }
 
+@Test func isSpecFollowGhostRowIsFalseForDisabledNoBodyRowWithDelayMsOnNamedSpecStatus() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/items",
+        method: .get,
+        operationId: "listItems",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "[]", exampleId: nil, summary: nil, description: nil),
+            FakeSpecResponse(statusCode: 500, contentType: "application/json", body: "{\"error\":true}", exampleId: "serverError", summary: nil, description: nil),
+        ]
+    )
+    let rowKey = EndpointRowKey(method: .get, path: "/api/items")
+    let stored = MockOverride(
+        name: "listItems",
+        path: "/api/items",
+        method: .get,
+        statusCode: 500,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        delayMs: 250
+    )
+    #expect(!OverrideListQueries.isSpecFollowGhostRow(stored, endpoint: endpoint))
+    let customs = OverrideListQueries.customOverrides(
+        for: rowKey,
+        endpoint: endpoint,
+        operationId: endpoint.operationId,
+        pathPrefix: "/api",
+        in: [stored]
+    )
+    #expect(customs.count == 1)
+    #expect(customs[0].delayMs == 250)
+}
+
+@Test func draftRepresentsSpecOnlyRowForSaveIsFalseWhenDelayMsSet() {
+    let endpoint = FakeSpecEndpoint(
+        path: "/api/fail",
+        method: .get,
+        operationId: "fail",
+        responseList: [
+            FakeSpecResponse(statusCode: 200, contentType: "application/json", body: "{}", exampleId: nil, summary: nil, description: nil),
+        ]
+    )
+    let mock = MockOverride(
+        name: "fail",
+        path: "/api/fail",
+        method: .get,
+        statusCode: 200,
+        exampleId: nil,
+        isEnabled: false,
+        body: nil,
+        contentType: nil,
+        delayMs: 100
+    )
+    #expect(!OverrideListQueries.draftRepresentsSpecOnlyRowForSave(mock: mock, endpoint: endpoint))
+    let built = SavePayload.build(mock: mock, endpoint: endpoint)
+    #expect(built.isEnabled == false)
+    #expect(built.delayMs == 100)
+}
+
 // MARK: - Primary override (Core-aligned)
 
 @Test func hengePrimaryMatchesCoreForOperationIdDespitePathTypo() {
