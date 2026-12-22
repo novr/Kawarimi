@@ -229,7 +229,8 @@ struct EndpointRowView: View {
                             .foregroundStyle(rowSecondaryForeground)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
-                            .accessibilityLabel("No override; following OpenAPI spec")
+                            .accessibilityLabel(ResponseChip.specChipLabel)
+                            .accessibilityHint(ResponseChip.specChipAccessibilityHint)
                     } else {
                         Text("\(statusCode)")
                             .font(.caption.monospaced().weight(.semibold))

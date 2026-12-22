@@ -497,7 +497,7 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 
 #### ドラフトの起動（一覧から行を開くとき）
 
-退避が無いとき、**`OverrideExplorerDraftBootstrap.makeFreshDetail`** が **`MockDraftDefaults.specPlaceholder`** を作り、**`OverrideListQueries.primaryEnabledOverride`** があれば **`statusCode`** / **`exampleId`** / **`isEnabled`** / **`name`** を上書きしてから **`resyncMockFromServer`** を実行します。無効の既定行が有効なプライマリより **JSON 上で前に出てくる**場合でも、プレースホルダ **(200, nil)** だけで **`storedOverride`** が誤った行に結びつくのを防ぎ、**一覧の P** と **Spec チップ**の表示を揃えます。
+退避が無いとき、**`OverrideExplorerDraftBootstrap.makeFreshDetail`** が **`MockDraftDefaults.specPlaceholder`** を作り、**`OverrideListQueries.primaryEnabledOverride`** があれば **`statusCode`** / **`exampleId`** / **`isEnabled`** / **`name`** を上書きしてから **`resyncMockFromServer`** を実行します。無効の既定行が有効なプライマリより **JSON 上で前に出てくる**場合でも、プレースホルダ **(200, nil)** だけで **`storedOverride`** が誤った行に結びつくのを防ぎ、**一覧の P** と **Spec (No override) チップ**の表示を揃えます。
 
 <a id="henge-ui-data-flow"></a>
 
@@ -551,7 +551,7 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 | 保存済み row ID（詳細ヘッダ） | `RowIdPresentation.displayRowId` | 選択チップが **`rowId` 付きの保存行**と一致するとき表示。**Copy** で UUID をクリップボードへ（`kawarimi-scenarios.json` 編集用）。Spec のみ・未保存ドラフトでは非表示。 |
 | OpenAPI request body（詳細ヘッダ） | `RequestBodiesPresentation.displayLines` | `requestBodies` があるとき **PARAMETERS** の直後に read-only の **REQUEST BODY** 帯を表示（spec / admin wire の `application/json` 行）。JSON 本文は出さず、`contentType`・required/optional・任意の `exampleId`・`description` のみ。 |
 | デフォルト / 無名の例 | `exampleId` が nil（空白正規化後も） | ルックアップは **`__default`**。 |
-| 上書きなしチップ（詳細・一覧） | `ResponseChip.specChipLabel`（`"Spec (No override)"`） | 先頭レスポンスチップと、enabled モックが無いときのエンドポイント一覧右端（`statusCode == -1`）。 |
+| 上書きなしチップ（詳細・一覧） | `ResponseChip.specChipLabel` / `specChipAccessibilityHint` | 先頭レスポンスチップと、enabled モックが無いときのエンドポイント一覧右端（`statusCode == -1`）。 |
 
 **レスポンスチップ:** OpenAPI の**番号行**（ステータス＋名前付き例）は spec から常に表示。**追加チップ**は spec に無い**保存行**向け（カスタムステータス等）。**`failureMode` 未設定**の本文なし無効 spec-follow ghost 行は追加チップから非表示（**`OverrideListQueries.isSpecFollowGhostRow`**）。**モックオフ**時の **`ResponseChips.chipIsSelected`** は **Save** と同じ **`draftRepresentsSpecOnlyRowForSave`**（本文空またはテンプレ一致、かつ **`failureMode` なし**）で **Spec (No override)** を光らせる。**`OverrideDetailDraft.pinnedNumberedResponseChip`** が立っていれば番号チップ優先（**再同期・Save 成功・Reset**、ストアが本文やモックを変えたとき — **`applyMockEdit`**、**整形（Format）** でクリア）。
 

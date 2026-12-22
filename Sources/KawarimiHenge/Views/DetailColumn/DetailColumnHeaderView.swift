@@ -743,7 +743,7 @@ struct DetailColumnHeaderView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(primaryHere ? "Primary mock on server" : "")
+        .accessibilityHint(responseStatusChipAccessibilityHint(primaryHere: primaryHere, option: opt))
         .contextMenu {
             Button {
                 copyChipExampleIdToPasteboard(opt)
@@ -751,6 +751,16 @@ struct DetailColumnHeaderView: View {
                 Label("Copy example ID", systemImage: "doc.on.doc")
             }
         }
+    }
+
+    private func responseStatusChipAccessibilityHint(primaryHere: Bool, option: ResponseChip) -> String {
+        if primaryHere {
+            return "Primary mock on server"
+        }
+        if option.isSpec {
+            return ResponseChip.specChipAccessibilityHint
+        }
+        return ""
     }
 
     private func responseChipIsSelected(_ opt: ResponseChip) -> Bool {
