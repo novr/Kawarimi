@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **KawarimiHenge:** Disabled overrides with a **`failureMode`** are no longer treated as spec-follow ghost rows or Spec-only drafts, so supplemental response chips stay visible and **Save** keeps the stored row ([#297](https://github.com/novr/Kawarimi/issues/297)).
+
 ## [5.8.0] - 2026-12-18
 
 ### Changed
