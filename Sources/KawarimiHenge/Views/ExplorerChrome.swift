@@ -224,9 +224,13 @@ struct EndpointRowView: View {
                 }
                 Group {
                     if statusCode == -1 {
-                        Text("Spec")
+                        Text(ResponseChip.specChipLabel)
                             .font(.caption.weight(.medium))
                             .foregroundStyle(rowSecondaryForeground)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .accessibilityLabel(ResponseChip.specChipLabel)
+                            .accessibilityHint(ResponseChip.specChipAccessibilityHint)
                     } else {
                         Text("\(statusCode)")
                             .font(.caption.monospaced().weight(.semibold))
@@ -234,7 +238,7 @@ struct EndpointRowView: View {
                             .accessibilityLabel("Primary mock status \(statusCode)")
                     }
                 }
-                .frame(minWidth: 52, alignment: .trailing)
+                .frame(minWidth: statusCode == -1 ? 128 : 52, alignment: .trailing)
                 if showChevron {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))

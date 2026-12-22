@@ -497,7 +497,7 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 
 #### ドラフトの起動（一覧から行を開くとき）
 
-退避が無いとき、**`OverrideExplorerDraftBootstrap.makeFreshDetail`** が **`MockDraftDefaults.specPlaceholder`** を作り、**`OverrideListQueries.primaryEnabledOverride`** があれば **`statusCode`** / **`exampleId`** / **`isEnabled`** / **`name`** を上書きしてから **`resyncMockFromServer`** を実行します。無効の既定行が有効なプライマリより **JSON 上で前に出てくる**場合でも、プレースホルダ **(200, nil)** だけで **`storedOverride`** が誤った行に結びつくのを防ぎ、**一覧の P** と **Spec チップ**の表示を揃えます。
+退避が無いとき、**`OverrideExplorerDraftBootstrap.makeFreshDetail`** が **`MockDraftDefaults.specPlaceholder`** を作り、**`OverrideListQueries.primaryEnabledOverride`** があれば **`statusCode`** / **`exampleId`** / **`isEnabled`** / **`name`** を上書きしてから **`resyncMockFromServer`** を実行します。無効の既定行が有効なプライマリより **JSON 上で前に出てくる**場合でも、プレースホルダ **(200, nil)** だけで **`storedOverride`** が誤った行に結びつくのを防ぎ、**一覧の P** と **Spec (No override) チップ**の表示を揃えます。
 
 <a id="henge-ui-data-flow"></a>
 
@@ -515,8 +515,8 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 
 | やりたいこと | 操作 |
 | --- | --- |
-| この操作は OpenAPI のみ（実効は **Spec**） | **Spec** をタップ（先頭の spec ステータス・名前付き例なし・本文欄クリア）。ドラフトが **Spec 形**で **Spec チップ**上なら、一致する保存済み既定行があれば **Save** で **`remove`**（`kawarimi.json` に ghost 行を残さない）。保存行がなければ HTTP なし。サーバーに **enabled 行が無い** とき実効は **Spec** で、**Spec** チップを強調表示します。 |
-| まだ行を消さずに「テンプレだけ見る」状態に戻す | **Spec** タップで本文クリア、または **enabled なし**＋無効の既定行ならテンプレ JSON が入っていても **Spec** が光る。**200 OK** をタップすると番号チップのまま同じ本文を編集できる。 |
+| この操作は OpenAPI のみ（実効は **Spec (No override)**） | **Spec (No override)** をタップ（先頭の spec ステータス・名前付き例なし・本文欄クリア）。ドラフトが **Spec 形**で **Spec (No override) チップ**上なら、一致する保存済み既定行があれば **Save** で **`remove`**（`kawarimi.json` に ghost 行を残さない）。保存行がなければ HTTP なし。サーバーに **enabled 行が無い** とき実効は **Spec (No override)** で、**Spec (No override) チップ**を強調表示します。 |
+| まだ行を消さずに「テンプレだけ見る」状態に戻す | **Spec (No override)** タップで本文クリア、または **enabled なし**＋無効の既定行ならテンプレ JSON が入っていても **Spec (No override)** が光る。**200 OK** をタップすると番号チップのまま同じ本文を編集できる。 |
 | ドキュメント上のあるレスポンスをモックする（サーバー上の **プライマリ**にする） | **ステータス／例**のチップを選び（ドラフト **`isEnabled: true`**）、本文を編集して **Save**。**`KawarimiConfigView`** は同じ OpenAPI 操作の**他の** enabled 行を先に **`isEnabled: false`** で `configure` してから現在の行を **有効**で保存します（通常は操作あたりアクティブは1行）。 |
 | OpenAPI に無いステータス（や例）を足す | **+**（Add response）でステータスを選び、メイン画面で編集して **Save**（チップ／保存行のオンオフに従う）。 |
 | 本文は残すが **アクティブにしない** | **オフ**の行のチップを選び（保存済み無効行を読み込むなど）、本文を編集して **Save** — **`isEnabled: false`** のまま **body** / **contentType** も送ります。 |
@@ -524,7 +524,7 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 | **今選んでいるチップ**に対応する保存行を消す | 保存行があるとき **Del**（**`remove`**。オン／オフ問わず 1 回）。 |
 | この operation の **無効行**をまとめて消す | 詳細ヘッダーの **trash** アクションを押す（選択中 operation の無効行を一括 `remove`。enabled 行は残る）。 |
 | **未 Save のドラフト**だけ捨てる | 保存行がなくエディタがサーバーとずれているとき **Del**（HTTP なし）。 |
-| **既定行**（先頭の spec ステータス・無名例）をオフ＋本文クリアにし、エディタをそれに合わせる | 下部 **Reset** — **Spec** 上の **Save** と同じ Spec-only 経路: 一致する保存行があれば **`remove`**、なければ **`configure`**。同じ操作の**別チップ**の行は残るので、消すときはチップごとに **Del**。 |
+| **既定行**（先頭の spec ステータス・無名例）をオフ＋本文クリアにし、エディタをそれに合わせる | 下部 **Reset** — **Spec (No override)** 上の **Save** と同じ Spec-only 経路: 一致する保存行があれば **`remove`**、なければ **`configure`**。同じ操作の**別チップ**の行は残るので、消すときはチップごとに **Del**。 |
 | 全オーバーライドを消す | エクスプローラの **Reset all overrides**（確認あり）。 |
 | ディスク編集後にサーバーが `kawarimi.json` を再読み込み | エクスプローラの **Reload kawarimi.json** — **`POST …/__kawarimi/reload`**（レスポンス body に overrides）。ボタン下に **applied** / **unchanged** を表示。spec は再取得しない。 |
 
@@ -551,8 +551,9 @@ OpenAPI の**番号チップ**（例: **200 formal**、**200 success**）は spe
 | 保存済み row ID（詳細ヘッダ） | `RowIdPresentation.displayRowId` | 選択チップが **`rowId` 付きの保存行**と一致するとき表示。**Copy** で UUID をクリップボードへ（`kawarimi-scenarios.json` 編集用）。Spec のみ・未保存ドラフトでは非表示。 |
 | OpenAPI request body（詳細ヘッダ） | `RequestBodiesPresentation.displayLines` | `requestBodies` があるとき **PARAMETERS** の直後に read-only の **REQUEST BODY** 帯を表示（spec / admin wire の `application/json` 行）。JSON 本文は出さず、`contentType`・required/optional・任意の `exampleId`・`description` のみ。 |
 | デフォルト / 無名の例 | `exampleId` が nil（空白正規化後も） | ルックアップは **`__default`**。 |
+| 上書きなしチップ（詳細・一覧） | `ResponseChip.specChipLabel` / `specChipAccessibilityHint` | 先頭レスポンスチップと、enabled モックが無いときのエンドポイント一覧右端（`statusCode == -1`）。 |
 
-**レスポンスチップ:** OpenAPI の**番号行**（ステータス＋名前付き例）は spec から常に表示。**追加チップ**は spec に無い**保存行**向け（カスタムステータス等）。**`delayMs` / `failureMode` 未設定**の本文なし無効 spec-follow ghost 行は追加チップから非表示（**`OverrideListQueries.isSpecFollowGhostRow`**）。**モックオフ**時の **`ResponseChips.chipIsSelected`** は **Save** と同じ **`draftRepresentsSpecOnlyRowForSave`**（本文空またはテンプレ一致、かつ **`delayMs` / `failureMode` なし**）で **Spec** を光らせる。**`OverrideDetailDraft.pinnedNumberedResponseChip`** が立っていれば番号チップ優先（**再同期・Save 成功・Reset**、ストアが本文やモックを変えたとき — **`applyMockEdit`**、**整形（Format）** でクリア）。
+**レスポンスチップ:** OpenAPI の**番号行**（ステータス＋名前付き例）は spec から常に表示。**追加チップ**は spec に無い**保存行**向け（カスタムステータス等）。**`delayMs` / `failureMode` 未設定**の本文なし無効 spec-follow ghost 行は追加チップから非表示（**`OverrideListQueries.isSpecFollowGhostRow`**）。**モックオフ**時の **`ResponseChips.chipIsSelected`** は **Save** と同じ **`draftRepresentsSpecOnlyRowForSave`**（本文空またはテンプレ一致、かつ **`delayMs` / `failureMode` なし**）で **Spec (No override)** を光らせる。**`OverrideDetailDraft.pinnedNumberedResponseChip`** が立っていれば番号チップ優先（**再同期・Save 成功・Reset**、ストアが本文やモックを変えたとき — **`applyMockEdit`**、**整形（Format）** でクリア）。
 
 **SavePayload** の先頭 return は **`draftRepresentsSpecOnlyRowForSave`** のみが使う。
 

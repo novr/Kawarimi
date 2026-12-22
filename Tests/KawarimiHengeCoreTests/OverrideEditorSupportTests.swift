@@ -533,7 +533,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
         id: ResponseChip.specRowId,
         statusCode: -1,
         exampleId: nil,
-        label: "Spec",
+        label: ResponseChip.specChipLabel,
         isInactive: false
     )
     let selected = ResponseChips.chipIsSelected(
@@ -808,7 +808,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
         id: ResponseChip.specRowId,
         statusCode: -1,
         exampleId: nil,
-        label: "Spec",
+        label: ResponseChip.specChipLabel,
         isInactive: false
     )
     ResponseChips.applyChipSelection(
@@ -929,6 +929,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
     )
     #expect(opts.count == 3)
     #expect(opts.first?.isSpec == true)
+    #expect(opts.first?.label == ResponseChip.specChipLabel)
 }
 
 @Test func chipOptionsOmitsSpecFollowGhostRowOnNamedExamples() {
@@ -1103,7 +1104,7 @@ private struct FakeSpecEndpoint: SpecEndpointProviding {
         id: ResponseChip.specRowId,
         statusCode: -1,
         exampleId: nil,
-        label: "Spec",
+        label: ResponseChip.specChipLabel,
         isInactive: false
     )
     #expect(!ResponseChips.chipIsSelected(option: specChip, mock: mock, endpoint: endpoint))

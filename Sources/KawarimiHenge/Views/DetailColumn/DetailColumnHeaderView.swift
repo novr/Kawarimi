@@ -331,7 +331,7 @@ struct DetailColumnHeaderView: View {
                         }
                     }
                     if !collapsibleHelp || isResponseStatusHelpExpanded {
-                        Text("P marks the row that is active on the server (primary mock). Selected chip is what you are editing. When no row is active, Spec is effective. Save sends the current chip: enabled rows become primary; disabled rows stay off and still persist JSON. Add creates another row. Long-press a chip to copy example id. Del removes the saved row for the current chip from the server, or clears an unsaved draft locally.")
+                        Text("P marks the row that is active on the server (primary mock). Selected chip is what you are editing. When no row is active, Spec (No override) is effective. Save sends the current chip: enabled rows become primary; disabled rows stay off and still persist JSON. Add creates another row. Long-press a chip to copy example id. Del removes the saved row for the current chip from the server, or clears an unsaved draft locally.")
                             .font(.caption)
                             .foregroundStyle(.tertiary)
                             .lineLimit(model.tightVertical ? 4 : nil)
@@ -743,7 +743,7 @@ struct DetailColumnHeaderView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(primaryHere ? "Primary mock on server" : "")
+        .accessibilityHint(responseStatusChipAccessibilityHint(primaryHere: primaryHere, option: opt))
         .contextMenu {
             Button {
                 copyChipExampleIdToPasteboard(opt)
@@ -751,6 +751,16 @@ struct DetailColumnHeaderView: View {
                 Label("Copy example ID", systemImage: "doc.on.doc")
             }
         }
+    }
+
+    private func responseStatusChipAccessibilityHint(primaryHere: Bool, option: ResponseChip) -> String {
+        if primaryHere {
+            return "Primary mock on server"
+        }
+        if option.isSpec {
+            return ResponseChip.specChipAccessibilityHint
+        }
+        return ""
     }
 
     private func responseChipIsSelected(_ opt: ResponseChip) -> Bool {

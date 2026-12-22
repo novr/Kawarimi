@@ -2,6 +2,8 @@ import KawarimiCore
 
 package struct ResponseChip: Identifiable {
     package static let specRowId = "spec"
+    package static let specChipLabel = "Spec (No override)"
+    package static let specChipAccessibilityHint = "OpenAPI only; no stored override"
 
     package let id: String
     package let statusCode: Int
@@ -63,7 +65,7 @@ package enum ResponseChips {
                 id: ResponseChip.specRowId,
                 statusCode: -1,
                 exampleId: nil,
-                label: "Spec",
+                label: ResponseChip.specChipLabel,
                 isInactive: false,
                 specResponseListIndex: nil
             ),
