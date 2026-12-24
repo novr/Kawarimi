@@ -68,8 +68,8 @@ jobs:
             echo "version=${VERSION}"
           } >> "${GITHUB_OUTPUT}"
 
-      - name: Cache SwiftPM
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore SwiftPM cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .build
@@ -192,17 +192,16 @@ jobs:
         run: |
           echo "value=$(swift --version | shasum -a 256 | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
 
-      - name: Cache SwiftPM artifacts
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore SwiftPM cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            .build/arm64
-            .build/x86_64
-            ~/.swiftpm
-          key: ${{ runner.os }}-spm-kawarimi-validate-${{ steps.swift-version.outputs.value }}-${{ hashFiles('Package.resolved', 'Package.swift') }}
+            .build
+            Example/DemoPackage/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-${{ hashFiles('Package.resolved', 'Package.swift', 'Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift') }}
           restore-keys: |
-            ${{ runner.os }}-spm-kawarimi-validate-${{ steps.swift-version.outputs.value }}-
-            ${{ runner.os }}-spm-kawarimi-validate-
+            spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-
 
       - name: Generate build info
         shell: bash
@@ -227,8 +226,9 @@ jobs:
           mkdir -p dist
           lipo -create -output dist/kawarimi-validate \
             .build/arm64/release/KawarimiValidate .build/x86_64/release/KawarimiValidate
-          lipo -info dist/kawarimi-validate | grep -q 'Architectures in the fat file:.*arm64'
-          lipo -info dist/kawarimi-validate | grep -q 'Architectures in the fat file:.*x86_64'
+          LIPO_INFO="$(lipo -info dist/kawarimi-validate)"
+          grep -q 'Architectures in the fat file:.*arm64' <<<"${LIPO_INFO}"
+          grep -q 'Architectures in the fat file:.*x86_64' <<<"${LIPO_INFO}"
 
       - name: Smoke test release binary
         shell: bash
@@ -238,8 +238,8 @@ jobs:
           trap 'rm -f "$SPEC_SNAPSHOT"' EXIT
           (
             cd Example/DemoPackage
-            swift build --product DemoSpecWireExport
-            swift run DemoSpecWireExport > "$SPEC_SNAPSHOT"
+            swift run --skip-build DemoSpecWireExport > "$SPEC_SNAPSHOT" 2>/dev/null \
+              || { swift build --product DemoSpecWireExport && swift run --skip-build DemoSpecWireExport > "$SPEC_SNAPSHOT"; }
           )
           ./dist/kawarimi-validate \
             --config Example/DemoPackage/kawarimi.json.example \
