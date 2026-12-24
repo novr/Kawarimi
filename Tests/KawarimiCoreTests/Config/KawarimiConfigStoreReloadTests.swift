@@ -169,7 +169,7 @@ struct KawarimiConfigStoreReloadTests {
         #expect(await store.overrides().isEmpty)
     }
 
-    @Test func removeAndReset_persistFailure_doNotMutateCachedOverrides() async throws {
+    @Test func updateRemoveAndReset_persistFailure_doNotMutateCachedOverrides() async throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("kawarimi-rollback-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -183,6 +183,13 @@ struct KawarimiConfigStoreReloadTests {
         #expect(saved.count == 1)
 
         try FileManager.default.removeItem(at: dir)
+
+        var edited = saved[0]
+        edited.body = "{\"edited\":true}"
+        await #expect(throws: Error.self) {
+            try await store.configure(edited)
+        }
+        #expect(await store.overrides() == saved)
 
         await #expect(throws: Error.self) {
             try await store.removeOverride(saved[0])

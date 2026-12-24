@@ -44,8 +44,12 @@ public struct KawarimiAdminHTTPHandler: Sendable {
         case .status:
             return try await overridesJSONResponse(route: .status)
         case .reset:
-            try await store.reset()
-            return try await overridesJSONResponse(route: .reset)
+            do {
+                try await store.reset()
+                return try await overridesJSONResponse(route: .reset)
+            } catch {
+                return plainTextResponse(statusCode: 500, message: "\(error)")
+            }
         case .reload:
             let result = await store.reloadFromDisk()
             return try await overridesJSONResponse(

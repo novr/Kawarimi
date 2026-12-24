@@ -151,6 +151,30 @@ struct KawarimiAdminHTTPHandlerTests {
         #expect(overrides.isEmpty)
     }
 
+    @Test(arguments: ["configure", "remove", "reset"])
+    func mutationPersistFailureReturnsPlainText500(segment: String) async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kawarimi-admin-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = try KawarimiConfigStore(
+            configPath: dir.appendingPathComponent("kawarimi.json").path,
+            pathPrefix: "/api"
+        )
+        try await store.configure(MockOverride(path: "/api/widgets", method: .get, statusCode: 200))
+        let saved = await store.overrides()
+        try FileManager.default.removeItem(at: dir)
+
+        let handler = KawarimiAdminHTTPHandler(store: store, specWireData: { Data("{}".utf8) })
+        let request = adminRequest(path: "/api/__kawarimi/\(segment)", method: .post)
+        let body = try JSONEncoder().encode(try #require(saved.first))
+        let (response, _) = try #require(try await handler.handle(request: request, body: body))
+        #expect(response.status.code == 500)
+        #expect(response.headerFields[.contentType] == "text/plain")
+        #expect(await store.overrides() == saved)
+    }
+
     @Test func reloadSetsHeader() async throws {
         let (store, configURL) = try makeStore()
         defer { try? FileManager.default.removeItem(at: configURL) }
