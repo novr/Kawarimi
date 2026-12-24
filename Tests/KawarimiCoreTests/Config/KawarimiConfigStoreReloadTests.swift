@@ -155,4 +155,44 @@ struct KawarimiConfigStoreReloadTests {
         #expect(await store.overrides().isEmpty)
     }
 
+    @Test func configure_persistFailure_doesNotMutateCachedOverrides() async throws {
+        let missingDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kawarimi-missing-\(UUID().uuidString)", isDirectory: true)
+        let configURL = missingDir.appendingPathComponent("kawarimi.json")
+        let store = try KawarimiConfigStore(configPath: configURL.path)
+
+        await #expect(throws: Error.self) {
+            try await store.configure(
+                MockOverride(path: "/pets", method: .get, statusCode: 200, body: "{}", contentType: "application/json")
+            )
+        }
+        #expect(await store.overrides().isEmpty)
+    }
+
+    @Test func removeAndReset_persistFailure_doNotMutateCachedOverrides() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kawarimi-rollback-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let configURL = dir.appendingPathComponent("kawarimi.json")
+        let store = try KawarimiConfigStore(configPath: configURL.path)
+        let seed = MockOverride(path: "/pets", method: .get, statusCode: 200, body: "{}", contentType: "application/json")
+        try await store.configure(seed)
+        let saved = await store.overrides()
+        #expect(saved.count == 1)
+
+        try FileManager.default.removeItem(at: dir)
+
+        await #expect(throws: Error.self) {
+            try await store.removeOverride(saved[0])
+        }
+        #expect(await store.overrides() == saved)
+
+        await #expect(throws: Error.self) {
+            try await store.reset()
+        }
+        #expect(await store.overrides() == saved)
+    }
+
 }

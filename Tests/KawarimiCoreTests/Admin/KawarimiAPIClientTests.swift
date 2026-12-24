@@ -451,3 +451,42 @@ private final class MockKawarimiClearRequestsURLProtocol: URLProtocol {
         #expect(e.statusCode == 404)
     }
 }
+
+private final class MockNonHTTPURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let response = URLResponse(
+            url: url,
+            mimeType: "application/json",
+            expectedContentLength: 2,
+            textEncodingName: "utf-8"
+        )
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("[]".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+@Test func kawarimiAPIClientFetchOverridesThrowsOnNonHTTPResponse() async throws {
+    URLProtocol.registerClass(MockNonHTTPURLProtocol.self)
+    defer { URLProtocol.unregisterClass(MockNonHTTPURLProtocol.self) }
+
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [MockNonHTTPURLProtocol.self]
+    let session = URLSession(configuration: config)
+    let client = KawarimiAPIClient(baseURL: URL(string: "http://127.0.0.1/api")!, session: session)
+    do {
+        _ = try await client.fetchOverrides()
+        #expect(Bool(false), "expected KawarimiAPIError")
+    } catch let e as KawarimiAPIError {
+        #expect(e.statusCode == 0)
+    }
+}

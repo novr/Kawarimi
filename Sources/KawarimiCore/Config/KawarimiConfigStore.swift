@@ -353,23 +353,25 @@ public actor KawarimiConfigStore {
         if let body = normalized.body, body.utf8.count > MockOverride.maxBodyLength {
             throw KawarimiConfigStoreError.bodyTooLong(actual: body.utf8.count, limit: MockOverride.maxBodyLength)
         }
+        var nextOverrides = cachedOverrides
         if let index = matchingIndex(for: normalized) {
             var updated = normalized
             if updated.rowId == nil {
-                updated.rowId = cachedOverrides[index].rowId
+                updated.rowId = nextOverrides[index].rowId
             }
             if updated.rowId == nil {
                 updated.rowId = .generate()
             }
-            cachedOverrides[index] = updated
+            nextOverrides[index] = updated
         } else {
             var inserted = normalized
             if inserted.rowId == nil {
                 inserted.rowId = .generate()
             }
-            cachedOverrides.append(inserted)
+            nextOverrides.append(inserted)
         }
-        try persist()
+        try persist(nextOverrides)
+        cachedOverrides = nextOverrides
     }
 
     /// Drops the first override matching configure identity in this order:
@@ -379,8 +381,10 @@ public actor KawarimiConfigStore {
     public func removeOverride(_ override: MockOverride) throws {
         let normalized = normalize(override)
         if let index = matchingIndex(for: normalized) {
-            cachedOverrides.remove(at: index)
-            try persist()
+            var nextOverrides = cachedOverrides
+            nextOverrides.remove(at: index)
+            try persist(nextOverrides)
+            cachedOverrides = nextOverrides
         }
     }
 
@@ -396,8 +400,8 @@ public actor KawarimiConfigStore {
                 cachedOverrides = try Self.requireConfigOverrides(at: files.configPath)
                 return
             }
+            try persist([])
             cachedOverrides = []
-            try persist()
         }
     }
 
@@ -461,9 +465,9 @@ public actor KawarimiConfigStore {
         return t
     }
 
-    private func persist() throws {
+    private func persist(_ overrides: [MockOverride]) throws {
         guard persistence == .disk, case .file(let files) = backing else { return }
-        let config = KawarimiConfig(overrides: cachedOverrides)
+        let config = KawarimiConfig(overrides: overrides)
         let data = try config.encodedJSONData()
         let url = URL(fileURLWithPath: files.configPath, isDirectory: false)
         try data.write(to: url, options: .atomic)
