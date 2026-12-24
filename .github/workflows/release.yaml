@@ -226,8 +226,9 @@ jobs:
           mkdir -p dist
           lipo -create -output dist/kawarimi-validate \
             .build/arm64/release/KawarimiValidate .build/x86_64/release/KawarimiValidate
-          lipo -info dist/kawarimi-validate | grep -q 'Architectures in the fat file:.*arm64'
-          lipo -info dist/kawarimi-validate | grep -q 'Architectures in the fat file:.*x86_64'
+          LIPO_INFO="$(lipo -info dist/kawarimi-validate)"
+          grep -q 'Architectures in the fat file:.*arm64' <<<"${LIPO_INFO}"
+          grep -q 'Architectures in the fat file:.*x86_64' <<<"${LIPO_INFO}"
 
       - name: Smoke test release binary
         shell: bash
