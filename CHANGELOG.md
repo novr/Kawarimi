@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **KawarimiCore:** `KawarimiConfigStore` `configure`, `removeOverride`, and `.disk` `reset()` leave the in-memory overrides unchanged when writing `kawarimi.json` fails. Previously the failed edit stayed active until reload or restart, so callers that ignored the thrown error (for example with a read-only bundle URL) no longer see it applied; use `.memoryOnly` for edits that should not be written ([#307](https://github.com/novr/Kawarimi/pull/307)).
+- **KawarimiCore:** `KawarimiAPIClient` fetch methods throw `KawarimiAPIError` with `statusCode` `0` for non-HTTP responses, as the mutation methods already did ([#307](https://github.com/novr/Kawarimi/pull/307)).
+- **KawarimiServer:** `KawarimiAdminHTTPHandler` answers `POST …/__kawarimi/reset` with a plain-text `500` when the store fails, matching `configure` and `remove`, instead of throwing to the host ([#307](https://github.com/novr/Kawarimi/pull/307)).
+
 ## [5.8.3] - 2026-12-22
 
 ### Changed

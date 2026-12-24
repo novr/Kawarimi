@@ -455,6 +455,7 @@ Reference HTTP contract: [`KawarimiAdminHTTPHandler`](../Sources/KawarimiServer/
 | `POST …/configure` | `500` | Plain text for **`KawarimiConfigStoreError`** or persistence failures |
 | `POST …/remove` | `400` | Plain text when the body is not valid **`MockOverride`** JSON |
 | `POST …/remove` | `500` | Plain text for store failures |
+| `POST …/reset` | `500` | Plain text for store failures |
 | `GET …/requests` / `DELETE …/requests` | host `404` (typical) | Handler returns `nil` when **`historyStore`** is unset; the host stack then answers as an unknown route |
 
 Successful JSON responses (**`GET …/status`**, **`GET …/spec`**, **`GET …/requests`**, **`POST …/configure`**, **`POST …/remove`**, **`POST …/reset`**, **`POST …/reload`**, **`DELETE …/requests`**) use **`Content-Type: application/json`** (**`KawarimiAdminHeaders.jsonContentType`**). **`POST …/reload`** also sets **`X-Kawarimi-Reload`**.

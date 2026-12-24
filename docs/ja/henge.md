@@ -454,6 +454,7 @@ HTTP 契約: [`KawarimiAdminHTTPHandler`](../Sources/KawarimiServer/KawarimiAdmi
 | `POST …/configure` | `500` | プレーンテキスト（**`KawarimiConfigStoreError`** や永続化失敗） |
 | `POST …/remove` | `400` | プレーンテキスト（**`MockOverride`** JSON として不正な body） |
 | `POST …/remove` | `500` | プレーンテキスト（ストア失敗） |
+| `POST …/reset` | `500` | プレーンテキスト（ストア失敗） |
 | `GET …/requests` / `DELETE …/requests` | ホストの `404`（典型） | **`historyStore`** 未設定時は handler が `nil` を返し、ホストが未知ルートとして応答 |
 
 成功時の JSON 応答（**`GET …/status`**、**`GET …/spec`**、**`GET …/requests`**、**`POST …/configure`**、**`POST …/remove`**、**`POST …/reset`**、**`POST …/reload`**、**`DELETE …/requests`**）は **`Content-Type: application/json`**（**`KawarimiAdminHeaders.jsonContentType`**）。**`POST …/reload`** は **`X-Kawarimi-Reload`** も付与。
