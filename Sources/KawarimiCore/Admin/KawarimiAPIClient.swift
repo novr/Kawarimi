@@ -34,7 +34,9 @@ public struct KawarimiAPIClient: Sendable {
     }
 
     private func validateHTTPStatus(_ response: URLResponse?, data: Data?) throws {
-        guard let http = response as? HTTPURLResponse else { return }
+        guard let http = response as? HTTPURLResponse else {
+            throw KawarimiAPIError(statusCode: 0, data: data)
+        }
         guard (200 ..< 300).contains(http.statusCode) else {
             throw KawarimiAPIError(statusCode: http.statusCode, data: data)
         }
