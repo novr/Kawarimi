@@ -4,6 +4,14 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -31,15 +39,12 @@ jobs:
             code:
               - 'Sources/**'
               - 'Tests/**'
-              - 'skills/**'
-              - 'docs/**'
               - 'Package.swift'
               - 'Package.resolved'
               - '.swift-version'
               - 'Example/**'
               - 'Scripts/**'
               - '.github/**'
-              - '.cursor/**'
 
       - name: Resolve Swift Docker image
         id: swift
@@ -49,7 +54,7 @@ jobs:
   kawarimi:
     name: Swift Test (Kawarimi)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -60,8 +65,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache SwiftPM
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore SwiftPM cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
         with:
           path: |
             .build
@@ -70,32 +76,28 @@ jobs:
           restore-keys: |
             spm-linux-${{ hashFiles('.swift-version') }}-kawarimi-
             spm-linux-${{ hashFiles('.swift-version') }}-
+          lookup-only: ${{ github.event_name != 'pull_request' }}
 
       - name: Trust workspace for SwiftPM
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Run tests
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
         run: swift test
 
-      - name: Validate Example scenario fixtures
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd Example/DemoPackage
-          swift build --product DemoSpecWireExport
-          SPEC_SNAPSHOT="$(mktemp)"
-          trap 'rm -f "$SPEC_SNAPSHOT"' EXIT
-          swift run DemoSpecWireExport > "$SPEC_SNAPSHOT"
-          cd "$GITHUB_WORKSPACE"
-          swift run KawarimiValidate \
-            --config Example/DemoPackage/kawarimi.json.example \
-            --scenarios Example/DemoPackage/kawarimi-scenarios.json \
-            --spec-snapshot "$SPEC_SNAPSHOT"
+      - name: Save SwiftPM cache
+        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .build
+            /root/.cache/org.swift.swiftpm
+          key: spm-linux-${{ hashFiles('.swift-version') }}-kawarimi-${{ hashFiles('Package.resolved', 'Package.swift') }}
 
   demo-package:
     name: Swift Test (Example/DemoPackage)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
@@ -106,8 +108,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache SwiftPM
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore SwiftPM cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
         with:
           path: |
             Example/DemoPackage/.build
@@ -116,18 +119,45 @@ jobs:
           restore-keys: |
             spm-linux-${{ hashFiles('.swift-version') }}-demo-
             spm-linux-${{ hashFiles('.swift-version') }}-
+          lookup-only: ${{ github.event_name != 'pull_request' }}
 
       - name: Trust workspace for SwiftPM
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Run tests
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
         working-directory: Example/DemoPackage
         run: swift test
+
+      - name: Validate Example scenario fixtures
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd Example/DemoPackage
+          SPEC_SNAPSHOT="$(mktemp)"
+          trap 'rm -f "$SPEC_SNAPSHOT"' EXIT
+          swift run --skip-build DemoSpecWireExport > "$SPEC_SNAPSHOT" 2>/dev/null \
+            || swift run DemoSpecWireExport > "$SPEC_SNAPSHOT"
+          cd "$GITHUB_WORKSPACE"
+          swift run KawarimiValidate \
+            --config Example/DemoPackage/kawarimi.json.example \
+            --scenarios Example/DemoPackage/kawarimi-scenarios.json \
+            --spec-snapshot "$SPEC_SNAPSHOT"
+
+      - name: Save SwiftPM cache
+        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            Example/DemoPackage/.build
+            /root/.cache/org.swift.swiftpm
+          key: spm-linux-${{ hashFiles('.swift-version') }}-demo-${{ hashFiles('Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift', 'Package.resolved') }}
 
   macos:
     name: Swift Test (macOS)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'pull_request' || needs.changes.outputs.code == 'true'
     runs-on: xcode-27
     timeout-minutes: 20
     env:
@@ -147,8 +177,9 @@ jobs:
           echo "value=$(swift --version | shasum -a 256 | cut -d' ' -f1)" >> "${GITHUB_OUTPUT}"
 
       # Keyed on the toolchain so a runner Xcode update does not restore an incompatible .build.
-      - name: Cache SwiftPM
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore SwiftPM cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
         with:
           path: |
             .build
@@ -157,11 +188,14 @@ jobs:
           key: spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-${{ hashFiles('Package.resolved', 'Package.swift', 'Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift') }}
           restore-keys: |
             spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-
+          lookup-only: ${{ github.event_name != 'pull_request' }}
 
       - name: Build package (includes KawarimiHenge)
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
         run: swift build
 
       - name: Run macOS-only code path tests
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -177,8 +211,19 @@ jobs:
           swift test --skip-build --filter "$(IFS='|'; echo "${suites[*]}")"
 
       - name: Build HengeCli
+        if: github.event_name == 'pull_request' || steps.cache.outputs.cache-hit != 'true'
         working-directory: Example/DemoPackage
         run: swift build --product HengeCli
+
+      - name: Save SwiftPM cache
+        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .build
+            Example/DemoPackage/.build
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-${{ hashFiles('Package.resolved', 'Package.swift', 'Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift') }}
 
   swift-test:
     name: Swift Test
@@ -191,6 +236,7 @@ jobs:
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           CODE: ${{ needs.changes.outputs.code }}
+          EVENT: ${{ github.event_name }}
           KAWARIMI: ${{ needs.kawarimi.result }}
           DEMO: ${{ needs.demo-package.result }}
           MACOS: ${{ needs.macos.result }}
@@ -200,7 +246,7 @@ jobs:
             echo "changes job failed; refusing to green-light (CHANGES_RESULT=$CHANGES_RESULT)"
             exit 1
           fi
-          if [ "$CODE" != "true" ]; then
+          if [ "$EVENT" = "pull_request" ] && [ "$CODE" != "true" ]; then
             echo "No code-related paths in this PR; skipping Swift test jobs. Required check still passes."
             exit 0
           fi
