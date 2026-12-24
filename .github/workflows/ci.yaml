@@ -92,7 +92,7 @@ jobs:
           path: |
             .build
             /root/.cache/org.swift.swiftpm
-          key: spm-linux-${{ hashFiles('.swift-version') }}-kawarimi-${{ hashFiles('Package.resolved', 'Package.swift') }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   demo-package:
     name: Swift Test (Example/DemoPackage)
@@ -152,7 +152,7 @@ jobs:
           path: |
             Example/DemoPackage/.build
             /root/.cache/org.swift.swiftpm
-          key: spm-linux-${{ hashFiles('.swift-version') }}-demo-${{ hashFiles('Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift', 'Package.resolved') }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   macos:
     name: Swift Test (macOS)
@@ -223,7 +223,7 @@ jobs:
             .build
             Example/DemoPackage/.build
             ~/Library/Caches/org.swift.swiftpm
-          key: spm-${{ runner.os }}-macos-${{ steps.swift-version.outputs.value }}-${{ hashFiles('Package.resolved', 'Package.swift', 'Example/DemoPackage/Package.resolved', 'Example/DemoPackage/Package.swift') }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   swift-test:
     name: Swift Test
